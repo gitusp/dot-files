@@ -1,0 +1,297 @@
+#!/usr/bin/env python3
+"""Watch /tmp and $HOME for *.docbase.md changes and publish them to DocBase.
+
+Reproduces the behavior of the previous nvim/lua/docbase.lua module so that
+files saved by tools other than nvim are also published.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import re
+import subprocess
+import sys
+import urllib.error
+import urllib.request
+from pathlib import Path
+
+SUFFIX = ".docbase.md"
+
+
+def notify(message: str, level: str = "info") -> None:
+    sys.stderr.write(f"[{level}] docbase: {message}\n")
+    sys.stderr.flush()
+    safe = message.replace("\\", "\\\\").replace('"', '\\"')
+    subprocess.run(
+        [
+            "osascript",
+            "-e",
+            f'display notification "{safe}" with title "docbase"',
+        ],
+        check=False,
+    )
+
+
+# ---------- minimal YAML helpers (mirror nvim/lua/yaml.lua) ----------
+
+def yaml_quote(s: str) -> str:
+    return '"' + s.replace("\\", "\\\\").replace('"', '\\"') + '"'
+
+
+def yaml_unquote(s: str) -> str:
+    m = re.match(r'^"(.*)"$', s)
+    if m:
+        return m.group(1).replace('\\"', '"').replace("\\\\", "\\")
+    return s
+
+
+def parse_flow_seq(s: str | None, conv):
+    if not s:
+        return []
+    m = re.match(r"^\[(.*)\]$", s)
+    if not m:
+        return []
+    inner = m.group(1).strip()
+    if not inner:
+        return []
+    out = []
+    for item in inner.split(","):
+        t = item.strip()
+        if not t:
+            continue
+        v = conv(t)
+        if v is not None:
+            out.append(v)
+    return out
+
+
+def render_flow_seq(items, fmt) -> str:
+    if not items:
+        return "[]"
+    return "[" + ", ".join(fmt(v) for v in items) + "]"
+
+
+# ---------- frontmatter ----------
+
+def read_frontmatter(text: str):
+    """Return (raw_dict, fm_end, lines).
+
+    fm_end is the slice index such that lines[:fm_end] is the frontmatter
+    block (including both '---' delimiters) and lines[fm_end:] is the body.
+    fm_end == 0 means no frontmatter was found.
+    """
+    lines = text.splitlines()
+    if not lines or lines[0] != "---":
+        return None, 0, lines
+    fm: dict[str, str] = {}
+    for i in range(1, len(lines)):
+        if lines[i] == "---":
+            return fm, i + 1, lines
+        m = re.match(r"^([\w_]+):\s*(.*?)\s*$", lines[i])
+        if m:
+            fm[m.group(1)] = m.group(2)
+    return None, 0, lines
+
+
+def merge_defaults(raw):
+    raw = raw or {}
+    title = raw.get("title")
+    title = yaml_unquote(title) if title else None
+    rid = None
+    if raw.get("id"):
+        m = re.search(r"\d+", raw["id"])
+        if m:
+            rid = int(m.group(0))
+    scope = yaml_unquote(raw["scope"]) if raw.get("scope") else "everyone"
+    return {
+        "title": title,
+        "id": rid,
+        "domain": raw.get("domain"),
+        "draft": raw.get("draft") == "true",
+        "notice": raw.get("notice") == "true",
+        "scope": scope,
+        "tags": parse_flow_seq(raw.get("tags"), yaml_unquote),
+        "groups": parse_flow_seq(
+            raw.get("groups"),
+            lambda s: int(s) if re.match(r"^-?\d+$", s) else None,
+        ),
+    }
+
+
+def render_frontmatter(fm) -> list[str]:
+    lines = ["---", "title: " + yaml_quote(fm["title"])]
+    if fm.get("id") is not None:
+        lines.append("id: " + str(fm["id"]))
+    if fm.get("domain"):
+        lines.append("domain: " + fm["domain"])
+    lines.append("draft: " + ("true" if fm["draft"] else "false"))
+    lines.append("notice: " + ("true" if fm["notice"] else "false"))
+    lines.append("scope: " + fm["scope"])
+    lines.append("tags: " + render_flow_seq(fm["tags"], yaml_quote))
+    lines.append("groups: " + render_flow_seq(fm["groups"], str))
+    lines.append("---")
+    lines.append("")
+    return lines
+
+
+def write_frontmatter(path: Path, fm, fm_end: int, original_lines: list[str]) -> None:
+    rendered = render_frontmatter(fm)
+    if fm_end > 0:
+        new_lines = rendered[:-1] + original_lines[fm_end:]
+    else:
+        new_lines = rendered + original_lines
+    path.write_text("\n".join(new_lines) + "\n")
+
+
+# ---------- publish ----------
+
+# (mtime_ns, size) of the last file state we already processed. Used to
+# suppress the redundant fswatch event triggered by our own writeback after
+# a successful POST (new post -> id stamped into frontmatter).
+_seen: dict[str, tuple[int, int]] = {}
+
+
+def publish(path: Path) -> None:
+    try:
+        st = path.stat()
+    except OSError:
+        return
+    sig = (st.st_mtime_ns, st.st_size)
+    if _seen.get(str(path)) == sig:
+        return
+
+    token = os.environ.get("DOCBASE_TOKEN", "")
+    if not token:
+        notify("DOCBASE_TOKEN must be set", "error")
+        return
+
+    try:
+        text = path.read_text()
+    except OSError as e:
+        notify(f"{path.name}: read failed: {e}", "error")
+        return
+
+    raw, fm_end, lines = read_frontmatter(text)
+    fm = merge_defaults(raw)
+    body_lines = lines[fm_end:]
+    while body_lines and body_lines[0] == "":
+        body_lines.pop(0)
+
+    if not fm["title"]:
+        notify(f"{path.name}: title required (skipped)", "warn")
+        _seen[str(path)] = sig
+        return
+
+    domain = fm["domain"] or os.environ.get("DOCBASE_DOMAIN", "")
+    if not domain:
+        notify("domain not set (frontmatter or $DOCBASE_DOMAIN)", "error")
+        return
+
+    payload = {
+        "title": fm["title"],
+        "body": "\n".join(body_lines),
+        "draft": fm["draft"],
+        "notice": fm["notice"],
+        "scope": fm["scope"],
+        "tags": fm["tags"],
+        "groups": fm["groups"],
+    }
+
+    if fm["id"]:
+        method = "PATCH"
+        url = f"https://api.docbase.io/teams/{domain}/posts/{fm['id']}"
+    else:
+        method = "POST"
+        url = f"https://api.docbase.io/teams/{domain}/posts"
+
+    body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+    req = urllib.request.Request(
+        url,
+        data=body,
+        method=method,
+        headers={
+            "X-DocBaseToken": token,
+            "Content-Type": "application/json",
+        },
+    )
+    data = None
+    try:
+        with urllib.request.urlopen(req, timeout=30) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+    except urllib.error.HTTPError as e:
+        try:
+            data = json.loads(e.read().decode("utf-8"))
+        except Exception:
+            notify(f"HTTP {e.code}", "error")
+            return
+    except urllib.error.URLError as e:
+        notify(f"request failed: {e.reason}", "error")
+        return
+
+    if not isinstance(data, dict):
+        notify("invalid response", "error")
+        return
+    if data.get("error"):
+        msg = data["error"]
+        if data.get("messages"):
+            msg = f"{msg}: {', '.join(data['messages'])}"
+        notify(msg, "error")
+        return
+
+    if not fm["id"] and data.get("id"):
+        fm["id"] = data["id"]
+        write_frontmatter(path, fm, fm_end, lines)
+        notify(f"{path.name}: created (#{data['id']})")
+    else:
+        notify(f"{path.name}: updated")
+
+    try:
+        st2 = path.stat()
+        _seen[str(path)] = (st2.st_mtime_ns, st2.st_size)
+    except OSError:
+        pass
+
+
+# ---------- watcher ----------
+
+def watch(paths: list[str]) -> int:
+    try:
+        proc = subprocess.Popen(
+            ["fswatch", "-0", "-r", "--event", "Updated", "--event", "Created",
+             "--event", "Renamed", *paths],
+            stdout=subprocess.PIPE,
+        )
+    except FileNotFoundError:
+        notify("fswatch not found (brew install fswatch)", "error")
+        return 1
+
+    assert proc.stdout is not None
+    buf = b""
+    while True:
+        chunk = proc.stdout.read(4096)
+        if not chunk:
+            break
+        buf += chunk
+        while b"\0" in buf:
+            raw, _, buf = buf.partition(b"\0")
+            try:
+                p = Path(os.fsdecode(raw))
+            except Exception:
+                continue
+            if not p.name.endswith(SUFFIX):
+                continue
+            if not p.is_file():
+                continue
+            try:
+                publish(p)
+            except Exception as e:  # noqa: BLE001
+                notify(f"{p.name}: {e}", "error")
+    return proc.wait()
+
+
+if __name__ == "__main__":
+    if len(sys.argv) < 2:
+        sys.stderr.write(f"usage: {sys.argv[0]} <dir> [<dir> ...]\n")
+        sys.exit(2)
+    sys.exit(watch(sys.argv[1:]))

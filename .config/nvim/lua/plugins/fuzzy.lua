@@ -68,8 +68,8 @@ return {
       vim.api.nvim_create_user_command('FzfMru', function() fzf.oldfiles({ cwd_only = true }) end, { desc = 'FZF MRU' })
 
       --
-      -- DocBase picker (writes selected post to /tmp; opening triggers
-      -- the docbase plugin which handles publish on save)
+      -- DocBase picker (writes selected post to /tmp; the external
+      -- `docbase-watch` daemon handles publish on save)
       --
       do
         local yaml = require('yaml')
