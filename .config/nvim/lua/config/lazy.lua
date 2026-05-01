@@ -35,4 +35,21 @@ require("lazy").setup({
     enabled = true,
     frequency = 3600 * 24, -- 1 day
   },
+  change_detection = {
+    enabled = false,
+  },
+  performance = {
+    rtp = {
+      disabled_plugins = {
+        "gzip",
+        "matchit", -- using vim-matchup
+        "matchparen", -- using vim-matchup
+        "netrwPlugin", -- using oil.nvim
+        "tarPlugin",
+        "tohtml",
+        "tutor",
+        "zipPlugin",
+      },
+    },
+  },
 })
