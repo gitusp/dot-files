@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
-"""Watch /tmp and $HOME for *.docbase.md changes and publish them to DocBase.
+"""Watch the given directories for *.docbase.md changes and publish them to
+DocBase. Editor-agnostic: any tool that writes to a known path triggers a
+publish.
 
-Reproduces the behavior of the previous nvim/lua/docbase.lua module so that
-files saved by tools other than nvim are also published.
+First publish for an unknown path prompts the user (TOFU); approved paths
+are persisted in ~/.local/state/docbase-watch/allowed.
 """
 
 from __future__ import annotations
@@ -17,7 +19,7 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
-SUFFIX = ".docbase.md"
+ALLOW_FILE = Path.home() / ".local" / "state" / "docbase-watch" / "allowed"
 
 
 def notify(message: str, level: str = "info") -> None:
@@ -36,7 +38,7 @@ def notify(message: str, level: str = "info") -> None:
     )
 
 
-# ---------- minimal YAML helpers (mirror nvim/lua/yaml.lua) ----------
+# ---------- minimal YAML helpers ----------
 
 def yaml_quote(s: str) -> str:
     return '"' + s.replace("\\", "\\\\").replace('"', '\\"') + '"'
@@ -155,14 +157,68 @@ def write_frontmatter(path: Path, fm, fm_end: int, original_lines: list[str]) ->
 _seen: dict[str, tuple[int, int]] = {}
 
 
+# mtime-keyed cache so external writers (e.g. FzfDocBase appending to the
+# allowed file at download time) are picked up without restarting the daemon.
+_allowed_cache: tuple[int, set[str]] | None = None
+
+
+def _allowed_set() -> set[str]:
+    global _allowed_cache
+    try:
+        mtime = ALLOW_FILE.stat().st_mtime_ns
+    except OSError:
+        return set()
+    if _allowed_cache and _allowed_cache[0] == mtime:
+        return _allowed_cache[1]
+    try:
+        s = set(ALLOW_FILE.read_text().splitlines())
+    except OSError:
+        s = set()
+    _allowed_cache = (mtime, s)
+    return s
+
+
+def remember(resolved: str) -> None:
+    if resolved in _allowed_set():
+        return
+    ALLOW_FILE.parent.mkdir(parents=True, exist_ok=True)
+    with ALLOW_FILE.open("a") as f:
+        f.write(resolved + "\n")
+
+
+def confirm(path: Path) -> bool:
+    home = str(Path.home())
+    s = str(path)
+    display = "~" + s[len(home):] if s == home or s.startswith(home + "/") else s
+    safe = display.replace("\\", "\\\\").replace('"', '\\"')
+    result = subprocess.run(
+        [
+            "osascript", "-e",
+            f'display dialog "Publish {safe} to DocBase?" '
+            f'buttons {{"Skip", "Publish"}} default button "Publish" '
+            f'with title "docbase" with icon note giving up after 60',
+        ],
+        check=False, capture_output=True, text=True,
+    )
+    return "button returned:Publish" in result.stdout
+
+
 def publish(path: Path, created: bool = False) -> None:
     try:
         st = path.stat()
     except OSError:
         return
-    sig = (st.st_mtime_ns, st.st_size)
-    if _seen.get(str(path)) == sig:
+    state = (st.st_mtime_ns, st.st_size)
+    if _seen.get(str(path)) == state:
         return
+
+    resolved = str(path.resolve())
+    if resolved not in _allowed_set():
+        if not confirm(path):
+            notify(f"{path.name}: not approved (skipped)")
+            _seen[str(path)] = state
+            return
+        remember(resolved)
 
     try:
         text = path.read_text()
@@ -176,7 +232,7 @@ def publish(path: Path, created: bool = False) -> None:
     # A Created event for a file that already has an id is a download
     # (e.g. FzfDocBase pulling a post into /tmp); nothing to publish.
     if created and fm["id"]:
-        _seen[str(path)] = sig
+        _seen[str(path)] = state
         return
 
     token = os.environ.get("DOCBASE_TOKEN", "")
@@ -190,7 +246,7 @@ def publish(path: Path, created: bool = False) -> None:
 
     if not fm["title"]:
         notify(f"{path.name}: title required (skipped)", "warn")
-        _seen[str(path)] = sig
+        _seen[str(path)] = state
         return
 
     domain = fm["domain"] or os.environ.get("DOCBASE_DOMAIN", "")
@@ -275,6 +331,8 @@ def watch(paths: list[str]) -> int:
              "--event-flag-separator", ",",
              "--format", "%f\t%p",
              "--event", "Updated", "--event", "Created", "--event", "Renamed",
+             "--exclude", ".*",
+             "--include", r"\.docbase\.md$",
              *paths],
             stdout=sfd,
             stderr=subprocess.DEVNULL,
@@ -305,8 +363,6 @@ def watch(paths: list[str]) -> int:
             if not sep:
                 continue
             p = Path(path_str)
-            if not p.name.endswith(SUFFIX):
-                continue
             if not p.is_file():
                 continue
             created = "Created" in flags_str.split(",")
