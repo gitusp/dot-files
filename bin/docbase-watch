@@ -191,7 +191,8 @@ def remember(resolved: str) -> None:
 _seen: set[str] = set()
 
 
-def confirm(path: Path) -> bool:
+def confirm(path: Path) -> str:
+    """Return "skip", "once", or "always"."""
     home = str(Path.home())
     s = str(path)
     display = "~" + s[len(home):] if s == home or s.startswith(home + "/") else s
@@ -200,12 +201,17 @@ def confirm(path: Path) -> bool:
         [
             "osascript", "-e",
             f'display dialog "Publish {safe} to DocBase?" '
-            f'buttons {{"Skip", "Publish"}} default button "Publish" '
+            f'buttons {{"Skip", "Once", "Always"}} default button "Always" '
             f'with title "docbase" with icon note giving up after 60',
         ],
         check=False, capture_output=True, text=True,
     )
-    return "button returned:Publish" in result.stdout
+    out = result.stdout
+    if "button returned:Always" in out:
+        return "always"
+    if "button returned:Once" in out:
+        return "once"
+    return "skip"
 
 
 def publish(path: Path, created: bool = False) -> None:
@@ -255,10 +261,12 @@ def publish(path: Path, created: bool = False) -> None:
     }
 
     if resolved not in _allowed_set():
-        if not confirm(path):
+        choice = confirm(path)
+        if choice == "skip":
             notify(f"{path.name}: not approved (skipped)")
             return
-        remember(resolved)
+        if choice == "always":
+            remember(resolved)
 
     token = os.environ.get("DOCBASE_TOKEN", "")
     if not token:
