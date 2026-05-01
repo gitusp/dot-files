@@ -9,7 +9,6 @@ are persisted in ~/.local/state/docbase-watch/allowed.
 
 from __future__ import annotations
 
-import hashlib
 import json
 import os
 import pty
@@ -21,7 +20,6 @@ import urllib.request
 from pathlib import Path
 
 ALLOW_FILE = Path.home() / ".local" / "state" / "docbase-watch" / "allowed"
-HASH_DIR = Path.home() / ".local" / "state" / "docbase-watch" / "hashes"
 
 
 def notify(message: str, level: str = "info") -> None:
@@ -153,39 +151,8 @@ def write_frontmatter(path: Path, fm, fm_end: int, original_lines: list[str]) ->
 
 # ---------- publish ----------
 
-# Per-file sidecar storing the hash of the last successfully posted
-# payload. The id stamped into frontmatter after a POST isn't part of the
-# payload, so the post-writeback hash matches and short-circuits the
-# fswatch event from our own write. Also short-circuits idempotent re-
-# saves (Ctrl+S without changes) and seeded first-sights (git clone,
-# FzfDocBase download). Sidecar layout (a la nvim's undofile) keeps each
-# update O(1) and survives daemon restarts.
-def _hash_path(src: str) -> Path:
-    # nvim-undofile-style: '/' -> '%', literal '%' doubled to disambiguate.
-    encoded = src.replace("%", "%%").replace("/", "%")
-    return HASH_DIR / encoded
-
-
-def _get_hash(src: str) -> str | None:
-    try:
-        return _hash_path(src).read_text().strip() or None
-    except OSError:
-        return None
-
-
-def _set_hash(src: str, h: str) -> None:
-    HASH_DIR.mkdir(parents=True, exist_ok=True)
-    _hash_path(src).write_text(h)
-
-
-def _payload_hash(payload: dict) -> str:
-    return hashlib.sha256(
-        json.dumps(payload, sort_keys=True, ensure_ascii=False).encode("utf-8")
-    ).hexdigest()
-
-
-# mtime-keyed cache so external writers (e.g. FzfDocBase appending to the
-# allowed file at download time) are picked up without restarting the daemon.
+# mtime-keyed cache so manual edits to the allowed file are picked up
+# without restarting the daemon.
 _allowed_cache: tuple[int, set[str]] | None = None
 
 
@@ -213,6 +180,17 @@ def remember(resolved: str) -> None:
         f.write(resolved + "\n")
 
 
+# Paths the daemon has processed in this session, populated incrementally
+# by publish(). Combined with fswatch's Created flag to short-circuit the
+# redundant publish on external materialization (FzfDocBase download, git
+# clone). macOS FSEvents keeps the Created flag sticky for the rest of
+# the session, so first-sight is what actually separates the
+# materialization event from later edits to the same path. No startup
+# scan is needed because pre-existing files generate Updated-only events
+# in a fresh fswatch session, which fail the Created check on their own.
+_seen: set[str] = set()
+
+
 def confirm(path: Path) -> bool:
     home = str(Path.home())
     s = str(path)
@@ -231,6 +209,10 @@ def confirm(path: Path) -> bool:
 
 
 def publish(path: Path, created: bool = False) -> None:
+    resolved = str(path.resolve())
+    is_first_sight = resolved not in _seen
+    _seen.add(resolved)
+
     try:
         text = path.read_text()
     except OSError as e:
@@ -242,6 +224,15 @@ def publish(path: Path, created: bool = False) -> None:
 
     if not fm["title"]:
         notify(f"{path.name}: title required (skipped)", "warn")
+        return
+
+    # Created + first sight + id-bearing presumes external materialization
+    # (already on the server, no-op republish). Edits to the same path are
+    # not first-sight, so they still publish even though FSEvents keeps
+    # the Created flag stuck on. Created is required so a startup-scan
+    # miss can't silently swallow a real edit on a pre-existing file
+    # (those events never carry Created in a fresh session).
+    if created and is_first_sight and fm["id"]:
         return
 
     domain = fm["domain"] or os.environ.get("DOCBASE_DOMAIN", "")
@@ -262,20 +253,7 @@ def publish(path: Path, created: bool = False) -> None:
         "tags": fm["tags"],
         "groups": fm["groups"],
     }
-    h = _payload_hash(payload)
-    existing = _get_hash(str(path))
-    if existing == h:
-        return
 
-    # First sight of an id-bearing file (git clone, FzfDocBase download,
-    # or any external materialization) presumably matches what's on the
-    # server, so seed the hash to skip a redundant PATCH. Real edits
-    # afterwards produce a different hash and fall through.
-    if created and fm["id"] and existing is None:
-        _set_hash(str(path), h)
-        return
-
-    resolved = str(path.resolve())
     if resolved not in _allowed_set():
         if not confirm(path):
             notify(f"{path.name}: not approved (skipped)")
@@ -341,8 +319,6 @@ def publish(path: Path, created: bool = False) -> None:
         notify(f"{path.name}: created (#{data['id']})")
     else:
         notify(f"{path.name}: updated")
-
-    _set_hash(str(path), h)
 
 
 # ---------- watcher ----------

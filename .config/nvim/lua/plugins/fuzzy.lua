@@ -107,7 +107,7 @@ return {
               'domain: ' .. domain,
               'title: ' .. yaml_quote(p.title),
               'draft: ' .. tostring(p.draft),
-              'notice: ' .. tostring(p.notice),
+              'notice: false',
               'scope: ' .. yaml_quote(p.scope),
               'tags: [' .. table.concat(tag_strs, ', ') .. ']',
               'groups: [' .. table.concat(group_ids, ', ') .. ']',
@@ -116,15 +116,6 @@ return {
             }
             for _, line in ipairs(vim.split(p.body, '\n', { plain = true })) do
               table.insert(lines, (line:gsub('\r', '')))
-            end
-            -- 同期許可リストへ先に追加(writefile の Created イベントが
-            -- デーモンに届く前に allowed に乗せておくため)
-            local allow_file = vim.fn.expand('~/.local/state/docbase-watch/allowed')
-            vim.fn.mkdir(vim.fn.fnamemodify(allow_file, ':h'), 'p')
-            local fh = io.open(allow_file, 'a')
-            if fh then
-              fh:write(vim.fn.resolve(path) .. '\n')
-              fh:close()
             end
             vim.fn.writefile(lines, path)
             return path
