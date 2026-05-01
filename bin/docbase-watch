@@ -9,6 +9,7 @@ are persisted in ~/.local/state/docbase-watch/allowed.
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import pty
@@ -20,6 +21,7 @@ import urllib.request
 from pathlib import Path
 
 ALLOW_FILE = Path.home() / ".local" / "state" / "docbase-watch" / "allowed"
+HASH_DIR = Path.home() / ".local" / "state" / "docbase-watch" / "hashes"
 
 
 def notify(message: str, level: str = "info") -> None:
@@ -151,10 +153,35 @@ def write_frontmatter(path: Path, fm, fm_end: int, original_lines: list[str]) ->
 
 # ---------- publish ----------
 
-# (mtime_ns, size) of the last file state we already processed. Used to
-# suppress the redundant fswatch event triggered by our own writeback after
-# a successful POST (new post -> id stamped into frontmatter).
-_seen: dict[str, tuple[int, int]] = {}
+# Per-file sidecar storing the hash of the last successfully posted
+# payload. The id stamped into frontmatter after a POST isn't part of the
+# payload, so the post-writeback hash matches and short-circuits the
+# fswatch event from our own write. Also short-circuits idempotent re-
+# saves (Ctrl+S without changes) and seeded first-sights (git clone,
+# FzfDocBase download). Sidecar layout (a la nvim's undofile) keeps each
+# update O(1) and survives daemon restarts.
+def _hash_path(src: str) -> Path:
+    # nvim-undofile-style: '/' -> '%', literal '%' doubled to disambiguate.
+    encoded = src.replace("%", "%%").replace("/", "%")
+    return HASH_DIR / encoded
+
+
+def _get_hash(src: str) -> str | None:
+    try:
+        return _hash_path(src).read_text().strip() or None
+    except OSError:
+        return None
+
+
+def _set_hash(src: str, h: str) -> None:
+    HASH_DIR.mkdir(parents=True, exist_ok=True)
+    _hash_path(src).write_text(h)
+
+
+def _payload_hash(payload: dict) -> str:
+    return hashlib.sha256(
+        json.dumps(payload, sort_keys=True, ensure_ascii=False).encode("utf-8")
+    ).hexdigest()
 
 
 # mtime-keyed cache so external writers (e.g. FzfDocBase appending to the
@@ -205,22 +232,6 @@ def confirm(path: Path) -> bool:
 
 def publish(path: Path, created: bool = False) -> None:
     try:
-        st = path.stat()
-    except OSError:
-        return
-    state = (st.st_mtime_ns, st.st_size)
-    if _seen.get(str(path)) == state:
-        return
-
-    resolved = str(path.resolve())
-    if resolved not in _allowed_set():
-        if not confirm(path):
-            notify(f"{path.name}: not approved (skipped)")
-            _seen[str(path)] = state
-            return
-        remember(resolved)
-
-    try:
         text = path.read_text()
     except OSError as e:
         notify(f"{path.name}: read failed: {e}", "error")
@@ -229,30 +240,18 @@ def publish(path: Path, created: bool = False) -> None:
     raw, fm_end, lines = read_frontmatter(text)
     fm = merge_defaults(raw)
 
-    # A Created event for a file that already has an id is a download
-    # (e.g. FzfDocBase pulling a post into /tmp); nothing to publish.
-    if created and fm["id"]:
-        _seen[str(path)] = state
-        return
-
-    token = os.environ.get("DOCBASE_TOKEN", "")
-    if not token:
-        notify("DOCBASE_TOKEN must be set", "error")
-        return
-
-    body_lines = lines[fm_end:]
-    while body_lines and body_lines[0] == "":
-        body_lines.pop(0)
-
     if not fm["title"]:
         notify(f"{path.name}: title required (skipped)", "warn")
-        _seen[str(path)] = state
         return
 
     domain = fm["domain"] or os.environ.get("DOCBASE_DOMAIN", "")
     if not domain:
         notify("domain not set (frontmatter or $DOCBASE_DOMAIN)", "error")
         return
+
+    body_lines = lines[fm_end:]
+    while body_lines and body_lines[0] == "":
+        body_lines.pop(0)
 
     payload = {
         "title": fm["title"],
@@ -263,6 +262,30 @@ def publish(path: Path, created: bool = False) -> None:
         "tags": fm["tags"],
         "groups": fm["groups"],
     }
+    h = _payload_hash(payload)
+    existing = _get_hash(str(path))
+    if existing == h:
+        return
+
+    # First sight of an id-bearing file (git clone, FzfDocBase download,
+    # or any external materialization) presumably matches what's on the
+    # server, so seed the hash to skip a redundant PATCH. Real edits
+    # afterwards produce a different hash and fall through.
+    if created and fm["id"] and existing is None:
+        _set_hash(str(path), h)
+        return
+
+    resolved = str(path.resolve())
+    if resolved not in _allowed_set():
+        if not confirm(path):
+            notify(f"{path.name}: not approved (skipped)")
+            return
+        remember(resolved)
+
+    token = os.environ.get("DOCBASE_TOKEN", "")
+    if not token:
+        notify("DOCBASE_TOKEN must be set", "error")
+        return
 
     if fm["id"]:
         method = "PATCH"
@@ -306,17 +329,20 @@ def publish(path: Path, created: bool = False) -> None:
         return
 
     if not fm["id"] and data.get("id"):
-        fm["id"] = data["id"]
-        write_frontmatter(path, fm, fm_end, lines)
+        # Re-read so a save that landed during the POST isn't clobbered;
+        # keep the latest body/frontmatter and only stamp in the new id.
+        try:
+            raw2, fm_end2, lines2 = read_frontmatter(path.read_text())
+            fm2 = merge_defaults(raw2)
+        except OSError:
+            fm2, fm_end2, lines2 = fm, fm_end, lines
+        fm2["id"] = data["id"]
+        write_frontmatter(path, fm2, fm_end2, lines2)
         notify(f"{path.name}: created (#{data['id']})")
     else:
         notify(f"{path.name}: updated")
 
-    try:
-        st2 = path.stat()
-        _seen[str(path)] = (st2.st_mtime_ns, st2.st_size)
-    except OSError:
-        pass
+    _set_hash(str(path), h)
 
 
 # ---------- watcher ----------
