@@ -9,6 +9,7 @@ are persisted in ~/.local/state/docbase-watch/allowed.
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import pty
@@ -190,6 +191,18 @@ def remember(resolved: str) -> None:
 # in a fresh fswatch session, which fail the Created check on their own.
 _seen: set[str] = set()
 
+# After POST, the id-stamp write_frontmatter triggers one Updated event
+# whose payload echoes what we just sent. Stash the payload hash by id
+# here; the next publish() for that id pops it and skips on a match.
+# Hashing happens only at creation and on the single matching event, so
+# steady-state edits pay just a dict lookup.
+_pending_post: dict[int, str] = {}
+
+
+def _payload_hash(payload) -> str:
+    blob = json.dumps(payload, sort_keys=True, ensure_ascii=False).encode("utf-8")
+    return hashlib.sha256(blob).hexdigest()
+
 
 def confirm(path: Path) -> str:
     """Return "skip", "once", or "always"."""
@@ -260,6 +273,13 @@ def publish(path: Path, created: bool = False) -> None:
         "groups": fm["groups"],
     }
 
+    # id matches a payload we just POSTed: the id-stamp write echoes us,
+    # skip. A mismatch means a save raced the POST; fall through to PATCH.
+    if fm["id"] is not None and fm["id"] in _pending_post:
+        expected = _pending_post.pop(fm["id"])
+        if _payload_hash(payload) == expected:
+            return
+
     if resolved not in _allowed_set():
         choice = confirm(path)
         if choice == "skip":
@@ -315,6 +335,7 @@ def publish(path: Path, created: bool = False) -> None:
         return
 
     if not fm["id"] and data.get("id"):
+        _pending_post[data["id"]] = _payload_hash(payload)
         # Re-read so a save that landed during the POST isn't clobbered;
         # keep the latest body/frontmatter and only stamp in the new id.
         try:
