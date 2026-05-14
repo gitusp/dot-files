@@ -393,81 +393,92 @@
       ]
     },
     {
-      "description": "left_control + 1/2/3/4/5 -> curpop variants",
+      "description": "left_control held -> curink ink trail (sets ink_active var)",
+      "manipulators": [
+        {
+          "type": "basic",
+          "from": {
+            "key_code": "left_control",
+            "modifiers": { "optional": ["any"] }
+          },
+          "to": [
+            { "set_variable": { "name": "ink_active", "value": 1 } },
+            { "key_code": "left_control", "lazy": true },
+            { "shell_command": "$HOME/.local/bin/curink start" }
+          ],
+          "to_after_key_up": [
+            { "set_variable": { "name": "ink_active", "value": 0 } },
+            { "shell_command": "$HOME/.local/bin/curink stop" }
+          ]
+        }
+      ]
+    },
+    {
+      "description": "while ink_active, 1/2/3/4/5 -> curpop variants",
       "manipulators": [
         {
           "type": "basic",
           "from": {
             "key_code": "1",
-            "modifiers": {
-              "mandatory": ["left_control"],
-              "optional": ["any"]
-            }
+            "modifiers": { "optional": ["any"] }
           },
           "to": [
-            {
-              "shell_command": "$HOME/.local/bin/curpop --scale 0.5"
-            }
+            { "shell_command": "$HOME/.local/bin/curpop --scale 0.5" }
+          ],
+          "conditions": [
+            { "type": "variable_if", "name": "ink_active", "value": 1 }
           ]
         },
         {
           "type": "basic",
           "from": {
             "key_code": "2",
-            "modifiers": {
-              "mandatory": ["left_control"],
-              "optional": ["any"]
-            }
+            "modifiers": { "optional": ["any"] }
           },
           "to": [
-            {
-              "shell_command": "$HOME/.local/bin/curpop"
-            }
+            { "shell_command": "$HOME/.local/bin/curpop" }
+          ],
+          "conditions": [
+            { "type": "variable_if", "name": "ink_active", "value": 1 }
           ]
         },
         {
           "type": "basic",
           "from": {
             "key_code": "3",
-            "modifiers": {
-              "mandatory": ["left_control"],
-              "optional": ["any"]
-            }
+            "modifiers": { "optional": ["any"] }
           },
           "to": [
-            {
-              "shell_command": "$HOME/.local/bin/curpop --scale 2"
-            }
+            { "shell_command": "$HOME/.local/bin/curpop --scale 2" }
+          ],
+          "conditions": [
+            { "type": "variable_if", "name": "ink_active", "value": 1 }
           ]
         },
         {
           "type": "basic",
           "from": {
             "key_code": "4",
-            "modifiers": {
-              "mandatory": ["left_control"],
-              "optional": ["any"]
-            }
+            "modifiers": { "optional": ["any"] }
           },
           "to": [
-            {
-              "shell_command": "$HOME/.local/bin/curpop --scale 4"
-            }
+            { "shell_command": "$HOME/.local/bin/curpop --scale 4" }
+          ],
+          "conditions": [
+            { "type": "variable_if", "name": "ink_active", "value": 1 }
           ]
         },
         {
           "type": "basic",
           "from": {
             "key_code": "5",
-            "modifiers": {
-              "mandatory": ["left_control"],
-              "optional": ["any"]
-            }
+            "modifiers": { "optional": ["any"] }
           },
           "to": [
-            {
-              "shell_command": "$HOME/.local/bin/curpop --scale 8"
-            }
+            { "shell_command": "$HOME/.local/bin/curpop --scale 8" }
+          ],
+          "conditions": [
+            { "type": "variable_if", "name": "ink_active", "value": 1 }
           ]
         }
       ]
