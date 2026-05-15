@@ -43,6 +43,10 @@ local function open_right(buf)
   return win
 end
 
+local function cmd_from_count()
+  return vim.v.count > 0 and "claude" or "codex"
+end
+
 local function spawn(cmd, on_ready)
   local id = tabid()
   local buf = vim.api.nvim_create_buf(false, true)
@@ -102,18 +106,16 @@ local function show()
   return true
 end
 
-local function ensure(cb)
+local function ensure(cb, cmd)
   if show() then
     if cb then cb(state[tabid()]) end
     return
   end
-  vim.ui.select({ "claude", "codex" }, { prompt = "Start terminal: " }, function(choice)
-    if not choice then return end
-    spawn(choice, cb)
-  end)
+  spawn(cmd or "codex", cb)
 end
 
 local function toggle()
+  local cmd = cmd_from_count()
   local s = state[tabid()]
   if s and vim.api.nvim_buf_is_valid(s.buf) then
     local win = find_win(s.buf)
@@ -122,13 +124,14 @@ local function toggle()
       return
     end
   end
-  ensure()
+  ensure(nil, cmd)
 end
 
 local function send(text)
+  local cmd = cmd_from_count()
   ensure(function(s)
     vim.fn.chansend(s.chan, text)
-  end)
+  end, cmd)
 end
 
 local function add_path(path)
@@ -173,13 +176,13 @@ return {
     })
   end,
   keys = {
-    { "<C-'>", toggle, desc = "Toggle Claude/Codex" },
-    { "<C-.>", add_current, desc = "Add current buffer to Claude/Codex" },
+    { "<C-'>", toggle, desc = "Toggle Codex (count: Claude)" },
+    { "<C-.>", add_current, desc = "Add current buffer to Codex (count: Claude)" },
     { "<C-.>", send_selection, mode = "x", desc = "Send selection ref to Claude/Codex" },
     {
       "<C-.>",
       add_oil,
-      desc = "Add file under cursor to Claude/Codex",
+      desc = "Add file under cursor to Codex (count: Claude)",
       ft = "oil",
     },
   },
