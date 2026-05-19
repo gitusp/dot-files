@@ -242,7 +242,10 @@ def publish(path: Path, created: bool = False) -> None:
     fm = merge_defaults(raw)
 
     if not fm["title"]:
-        fm["title"] = path.stem
+        name = path.name
+        if name.endswith(".docbase.md"):
+            name = name[: -len(".docbase.md")]
+        fm["title"] = name
 
     # Created + first sight + id-bearing presumes external materialization
     # (already on the server, no-op republish). Edits to the same path are
@@ -335,15 +338,8 @@ def publish(path: Path, created: bool = False) -> None:
 
     if not fm["id"] and data.get("id"):
         _pending_post[data["id"]] = _payload_hash(payload)
-        # Re-read so a save that landed during the POST isn't clobbered;
-        # keep the latest body/frontmatter and only stamp in the new id.
-        try:
-            raw2, fm_end2, lines2 = read_frontmatter(path.read_text())
-            fm2 = merge_defaults(raw2)
-        except OSError:
-            fm2, fm_end2, lines2 = fm, fm_end, lines
-        fm2["id"] = data["id"]
-        write_frontmatter(path, fm2, fm_end2, lines2)
+        fm["id"] = data["id"]
+        write_frontmatter(path, fm, fm_end, lines)
         notify(f"{path.name}: created (#{data['id']})")
     else:
         notify(f"{path.name}: updated")
