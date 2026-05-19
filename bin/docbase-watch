@@ -242,8 +242,7 @@ def publish(path: Path, created: bool = False) -> None:
     fm = merge_defaults(raw)
 
     if not fm["title"]:
-        notify(f"{path.name}: title required (skipped)", "warn")
-        return
+        fm["title"] = path.stem
 
     # Created + first sight + id-bearing presumes external materialization
     # (already on the server, no-op republish). Edits to the same path are
