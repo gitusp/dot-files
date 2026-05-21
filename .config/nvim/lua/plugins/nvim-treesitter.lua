@@ -25,6 +25,7 @@ return {
         "prisma",
         "sql",
         "swift",
+        "rust",
         "python",
         "bash",
         "yaml",
