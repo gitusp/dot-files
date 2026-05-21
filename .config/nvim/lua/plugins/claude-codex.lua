@@ -139,28 +139,61 @@ local function add_path(path)
   send("@" .. path .. " ")
 end
 
+local function add_paths(paths)
+  local refs = {}
+  for _, path in ipairs(paths) do
+    if path and path ~= "" then
+      table.insert(refs, "@" .. path)
+    end
+  end
+  if #refs == 0 then return end
+  send(table.concat(refs, " ") .. " ")
+end
+
 local function add_current()
   add_path(vim.fn.expand("%:."))
+end
+
+local function visual_line_range()
+  local sl = vim.fn.getpos("v")[2]
+  local el = vim.fn.getpos(".")[2]
+  if sl > el then sl, el = el, sl end
+  return sl, el
 end
 
 local function send_selection()
   local path = vim.fn.expand("%:.")
   if path == "" then return end
-  local sl = vim.fn.getpos("v")[2]
-  local el = vim.fn.getpos(".")[2]
-  if sl > el then sl, el = el, sl end
+  local sl, el = visual_line_range()
   local ref = sl == el and ("@" .. path .. "#L" .. sl)
     or ("@" .. path .. "#L" .. sl .. "-L" .. el)
   send(ref .. " ")
 end
 
-local function add_oil()
+local function oil_paths(start_line, end_line)
   local ok, oil = pcall(require, "oil")
-  if not ok then return end
-  local entry = oil.get_cursor_entry()
+  if not ok then return {} end
   local dir = oil.get_current_dir()
-  if not (entry and dir) then return end
-  add_path(vim.fn.fnamemodify(dir .. entry.name, ":."))
+  if not dir then return {} end
+
+  local paths = {}
+  for lnum = start_line, end_line do
+    local entry = oil.get_entry_on_line(0, lnum)
+    if entry and entry.name then
+      table.insert(paths, vim.fn.fnamemodify(dir .. entry.name, ":."))
+    end
+  end
+  return paths
+end
+
+local function add_oil()
+  local lnum = vim.api.nvim_win_get_cursor(0)[1]
+  add_paths(oil_paths(lnum, lnum))
+end
+
+local function add_oil_selection()
+  local sl, el = visual_line_range()
+  add_paths(oil_paths(sl, el))
 end
 
 return {
@@ -183,6 +216,13 @@ return {
       "<C-.>",
       add_oil,
       desc = "Add file under cursor to Codex (count: Claude)",
+      ft = "oil",
+    },
+    {
+      "<C-.>",
+      add_oil_selection,
+      mode = "x",
+      desc = "Add selected files to Claude/Codex",
       ft = "oil",
     },
   },
