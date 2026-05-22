@@ -29,6 +29,7 @@ return {
         "python",
         "bash",
         "yaml",
+        "make",
       }
       require('nvim-treesitter').install(ensure_installed)
 
