@@ -84,6 +84,9 @@ vim.keymap.set("n", "<leader>/", '<cmd>FzfGrepCurbuf<cr>', { desc = "FZF grep cu
 vim.keymap.set("n", "<leader>h", '<cmd>FzfMru<cr>', { desc = "FZF MRU history" })
 vim.keymap.set("n", "<leader>z", '<cmd>FzfZoxide<cr>', { desc = "FZF Zoxide" })
 
+-- Tabs
+vim.keymap.set("n", "<C-w>N", "<cmd>tabnew<cr>", { desc = "Open new tab" })
+
 -- Terminal
 vim.keymap.set('t', '<C-\\>', '<C-\\><C-n>')
 
