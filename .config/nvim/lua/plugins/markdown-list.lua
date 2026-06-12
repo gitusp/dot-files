@@ -221,6 +221,16 @@ local function setup_buffer()
   end, opts)
   vim.keymap.set("n", "o", M.o, opts)
   vim.keymap.set("n", "O", M.O, opts)
+
+  -- J (fo の j フラグ) でリスト prefix ごと削除して join させる
+  -- (デフォルトの comments は fb:- しか無く、チェックボックスの [ ] が残る)
+  local comments = { "fb:- [ ]", "fb:- [x]", "fb:- [X]", "fb:*", "fb:-", "fb:+" }
+  for i = 1, 9 do
+    comments[#comments + 1] = "fb:" .. i .. "."
+  end
+  comments[#comments + 1] = "n:>"
+  vim.opt_local.formatoptions:append("j")
+  vim.opt_local.comments = comments
 end
 
 return {
