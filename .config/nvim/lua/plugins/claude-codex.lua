@@ -44,7 +44,7 @@ local function open_right(buf)
 end
 
 local function cmd_from_count()
-  return vim.v.count > 0 and "claude" or "codex"
+  return vim.v.count > 0 and "codex" or "claude"
 end
 
 local function spawn(cmd, on_ready)
@@ -209,20 +209,20 @@ return {
     })
   end,
   keys = {
-    { "<C-'>", toggle, desc = "Toggle Codex (count: Claude)" },
-    { "<C-.>", add_current, desc = "Add current buffer to Codex (count: Claude)" },
-    { "<C-.>", send_selection, mode = "x", desc = "Send selection ref to Codex/Claude" },
+    { "<C-'>", toggle, desc = "Toggle Claude (count: Codex)" },
+    { "<C-.>", add_current, desc = "Add current buffer to Claude (count: Codex)" },
+    { "<C-.>", send_selection, mode = "x", desc = "Send selection ref to Claude/Codex" },
     {
       "<C-.>",
       add_oil,
-      desc = "Add file under cursor to Codex (count: Claude)",
+      desc = "Add file under cursor to Claude (count: Codex)",
       ft = "oil",
     },
     {
       "<C-.>",
       add_oil_selection,
       mode = "x",
-      desc = "Add selected files to Codex/Claude",
+      desc = "Add selected files to Claude/Codex",
       ft = "oil",
     },
   },
