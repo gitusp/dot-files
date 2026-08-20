@@ -50,7 +50,7 @@ return {
         'prismals',
         'sqls',
         'sourcekit',
-        'tsgo',
+        'tsc',
       }
 
       for _, server in ipairs(simple_servers) do
