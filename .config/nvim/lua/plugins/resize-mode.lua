@@ -1,5 +1,7 @@
 return {
   "mrjones2014/smart-splits.nvim",
+  -- v3 moved WezTerm support to a separate (unstable) backend plugin and no longer sets IS_NVIM
+  tag = "v2.1.1-final",
   lazy = false,
   opts = {
     multiplexer_integration = "wezterm",
