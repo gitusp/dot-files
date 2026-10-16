@@ -30,10 +30,10 @@ require("lazy").setup({
   -- Configure any other settings here. See the documentation for more details.
   -- colorscheme that will be used when installing plugins.
   install = { colorscheme = { "github_light" } },
-  -- automatically check for plugin updates
+  -- do not check for plugin updates automatically (supply-chain risk);
+  -- update manually after reviewing changes
   checker = {
-    enabled = true,
-    frequency = 3600 * 24, -- 1 day
+    enabled = false,
   },
   change_detection = {
     enabled = false,
