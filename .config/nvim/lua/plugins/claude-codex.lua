@@ -72,6 +72,8 @@ local function spawn(cmd, on_ready)
 
   local chan = vim.api.nvim_buf_call(buf, function()
     return vim.fn.termopen(cmd, {
+      -- ctrl-g で開く nvim の syncwd が claude に SIGUSR1 を送って落とすのを防ぐ (.zshrc の alias と同じ)
+      env = { SYNCWD_DISABLE = "1" },
       on_stdout = function()
         if pending then debounce(500) end
       end,

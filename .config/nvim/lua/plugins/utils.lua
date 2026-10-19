@@ -63,5 +63,9 @@ return {
     opts = {},
     config = true,
   },
-  { "lukasx999/syncwd.nvim" },
+  {
+    "lukasx999/syncwd.nvim",
+    -- claude の ctrl-g 経由だと祖父プロセスが claude になり SIGUSR1 で落ちるため無効化 (.zshrc の alias で設定)
+    cond = vim.env.SYNCWD_DISABLE == nil,
+  },
 }
