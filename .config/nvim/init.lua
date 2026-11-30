@@ -1,6 +1,7 @@
 require("config.lazy")
 require("config.commands")
 require("config.autocmds")
+require("config.resize_mode")
 
 --
 -- Base Configuration
