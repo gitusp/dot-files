@@ -6,8 +6,6 @@ local function open_claude()
   vim.api.nvim_win_set_buf(0, buf)
   vim.fn.jobstart("claude", {
     term = true,
-    -- ctrl-g で開く nvim の syncwd が claude に SIGUSR1 を送って落とすのを防ぐ (.zshrc の alias と同じ)
-    env = { SYNCWD_DISABLE = "1" },
     -- :terminal で shell を exit したときと同じく、終了したらバッファを消す
     on_exit = function()
       vim.schedule(function()
