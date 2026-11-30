@@ -8,7 +8,9 @@
         "ctrl+u": "scroll:halfPageUp",
         "ctrl+d": "scroll:halfPageDown",
         "ctrl+f": "scroll:fullPageDown",
-        "ctrl+b": "scroll:fullPageUp"
+        "ctrl+b": "scroll:fullPageUp",
+        "ctrl+e": "scroll:lineDown",
+        "ctrl+y": "scroll:lineUp"
       }
     }
   ]
