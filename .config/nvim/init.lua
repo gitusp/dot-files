@@ -1,6 +1,7 @@
 require("config.lazy")
 require("config.commands")
 require("config.autocmds")
+require("config.resize_mode")
 
 --
 -- Base Configuration
@@ -9,7 +10,6 @@ vim.o.mouse = ""
 
 vim.o.ignorecase = true
 vim.o.smartcase = true
-vim.o.inccommand = "nosplit"
 vim.o.wildignorecase = true
 
 vim.o.splitbelow = true
@@ -18,7 +18,6 @@ vim.o.splitright = true
 vim.o.tabstop = 2
 vim.o.shiftwidth = 2
 vim.o.expandtab = true
-vim.o.smarttab = true
 
 vim.o.shortmess = vim.o.shortmess .. 'I'
 vim.o.signcolumn = "yes"
@@ -42,7 +41,9 @@ vim.diagnostic.config({
     },
   },
   jump = {
-    float = true,
+    on_jump = function(_, bufnr)
+      vim.diagnostic.open_float({ bufnr = bufnr, scope = "cursor", focus = false })
+    end,
   },
 })
 

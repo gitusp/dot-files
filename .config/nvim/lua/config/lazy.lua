@@ -46,7 +46,6 @@ require("lazy").setup({
         "matchparen", -- using vim-matchup
         "netrwPlugin", -- using oil.nvim
         "tarPlugin",
-        "tohtml",
         "tutor",
         "zipPlugin",
       },
