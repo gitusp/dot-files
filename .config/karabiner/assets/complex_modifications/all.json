@@ -70,8 +70,7 @@
                 "^dev\\.warp\\.Warp-Stable$",
                 "^co\\.zeit\\.hyper$",
                 "^org\\.tabby$",
-                "^com\\.raphaelamorim\\.rio$",
-                "^local\\.weznote$"
+                "^com\\.raphaelamorim\\.rio$"
               ]
             }
           ]
@@ -114,8 +113,7 @@
                 "^dev\\.warp\\.Warp-Stable$",
                 "^co\\.zeit\\.hyper$",
                 "^org\\.tabby$",
-                "^com\\.raphaelamorim\\.rio$",
-                "^local\\.weznote$"
+                "^com\\.raphaelamorim\\.rio$"
               ]
             },
             {
@@ -158,8 +156,7 @@
                 "^dev\\.warp\\.Warp-Stable$",
                 "^co\\.zeit\\.hyper$",
                 "^org\\.tabby$",
-                "^com\\.raphaelamorim\\.rio$",
-                "^local\\.weznote$"
+                "^com\\.raphaelamorim\\.rio$"
               ]
             },
             {
@@ -224,8 +221,7 @@
                 "^dev\\.warp\\.Warp-Stable$",
                 "^co\\.zeit\\.hyper$",
                 "^org\\.tabby$",
-                "^com\\.raphaelamorim\\.rio$",
-                "^local\\.weznote$"
+                "^com\\.raphaelamorim\\.rio$"
               ]
             }
           ]
@@ -343,50 +339,8 @@
                 "^dev\\.warp\\.Warp-Stable$",
                 "^co\\.zeit\\.hyper$",
                 "^org\\.tabby$",
-                "^com\\.raphaelamorim\\.rio$",
-                "^local\\.weznote$"
+                "^com\\.raphaelamorim\\.rio$"
               ]
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "description": "ctrl + , to toggle weznote",
-      "manipulators": [
-        {
-          "type": "basic",
-          "from": {
-            "key_code": "comma",
-            "modifiers": { "mandatory": ["control"], "optional": ["any"] }
-          },
-          "to": [
-            {
-              "shell_command": "front_app=$(/usr/bin/lsappinfo info -only bundleid $(/usr/bin/lsappinfo front) | cut -d '\"' -f4); if [ -n \"$front_app\" ]; then echo \"$front_app\" > /tmp/karabiner_previous_app_bundle_id; fi; /usr/bin/osascript -e 'tell application id \"local.weznote\" to activate'"
-            }
-          ],
-          "conditions": [
-            {
-              "type": "frontmost_application_unless",
-              "bundle_identifiers": ["^local\\.weznote$"]
-            }
-          ]
-        },
-        {
-          "type": "basic",
-          "from": {
-            "key_code": "comma",
-            "modifiers": { "mandatory": ["control"], "optional": ["any"] }
-          },
-          "to": [
-            {
-              "shell_command": "if [ -f /tmp/karabiner_previous_app_bundle_id ]; then prev_app=$(cat /tmp/karabiner_previous_app_bundle_id); if [ -n \"$prev_app\" ]; then /usr/bin/osascript -e \"tell application id \\\"$prev_app\\\" to activate\"; fi; fi"
-            }
-          ],
-          "conditions": [
-            {
-              "type": "frontmost_application_if",
-              "bundle_identifiers": ["^local\\.weznote$"]
             }
           ]
         }

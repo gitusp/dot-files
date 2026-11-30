@@ -83,9 +83,21 @@ vim.keymap.set('n', '<leader>f', '<cmd>FzfFiles<cr>', { desc = 'FZF files' })
 vim.keymap.set("n", "<leader>/", '<cmd>FzfGrepCurbuf<cr>', { desc = "FZF grep current buffer" })
 vim.keymap.set("n", "<leader>h", '<cmd>FzfMru<cr>', { desc = "FZF MRU history" })
 
--- Tabs
-vim.keymap.set("n", "<C-w>N", "<cmd>tabnew<cr>", { desc = "Open new tab" })
+-- Terminals keep Cmd for themselves, so these only fire from a GUI client.
+local gui_modes = { "n", "i", "t" }
+vim.keymap.set(gui_modes, "<D-n>", "<cmd>new<cr>", { desc = "Open new window" })
+vim.keymap.set(gui_modes, "<D-t>", "<cmd>tabnew<cr>", { desc = "Open new tab" })
+vim.keymap.set(gui_modes, "<D-}>", "<cmd>tabnext<cr>", { desc = "Next tab" })
+vim.keymap.set(gui_modes, "<D-{>", "<cmd>tabprevious<cr>", { desc = "Previous tab" })
+for n = 1, 8 do
+  vim.keymap.set(gui_modes, "<D-" .. n .. ">", function()
+    if n <= #vim.api.nvim_list_tabpages() then vim.cmd.tabnext(n) end
+  end, { desc = "Go to tab " .. n })
+end
+vim.keymap.set(gui_modes, "<D-9>", "<cmd>tablast<cr>", { desc = "Go to last tab" })
+vim.keymap.set(gui_modes, "<D-w>", "<cmd>quit<cr>", { desc = "Quit window" })
 
 -- Terminal
 vim.keymap.set('t', '<C-\\>', '<C-\\><C-n>')
+vim.keymap.set('n', '<C-.>', '<cmd>term<cr>i', { desc = 'Open terminal in current window' })
 
