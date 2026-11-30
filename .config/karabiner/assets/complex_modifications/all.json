@@ -36,6 +36,14 @@
             {
               "key_code": "tab"
             }
+          ],
+          "conditions": [
+            {
+              "type": "frontmost_application_unless",
+              "bundle_identifiers": [
+                "^local\\.neovim-gui$"
+              ]
+            }
           ]
         }
       ]
@@ -70,7 +78,8 @@
                 "^dev\\.warp\\.Warp-Stable$",
                 "^co\\.zeit\\.hyper$",
                 "^org\\.tabby$",
-                "^com\\.raphaelamorim\\.rio$"
+                "^com\\.raphaelamorim\\.rio$",
+                "^local\\.neovim-gui$"
               ]
             }
           ]
@@ -92,6 +101,14 @@
           "to": [
             {
               "key_code": "return_or_enter"
+            }
+          ],
+          "conditions": [
+            {
+              "type": "frontmost_application_unless",
+              "bundle_identifiers": [
+                "^local\\.neovim-gui$"
+              ]
             }
           ]
         }
