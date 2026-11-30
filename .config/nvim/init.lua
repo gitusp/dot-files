@@ -31,6 +31,10 @@ require('vim._core.ui2').enable({})
 --
 -- Appearance
 --
+-- GUI only. Matches WezTerm's 14x32 px cells: PlemolJP Console NF Medium 12pt, cell_width 1.05, line_height 1.1.
+vim.o.guifont = "PlemolJP Console NF Medium:h12:w7"
+vim.o.linespace = 2
+
 vim.diagnostic.config({
   signs = {
     text = {
