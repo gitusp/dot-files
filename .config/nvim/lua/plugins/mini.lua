@@ -1,7 +1,8 @@
 return {
   {
     "nvim-mini/mini.nvim",
-    event = "VeryLazy",
+    -- Load before any buffer: mini.pairs skips its <BS>/<CR> maps when a buffer map (markdown-list) already exists
+    lazy = false,
     config = function()
       require("mini.pairs").setup()
       require("mini.operators").setup({
