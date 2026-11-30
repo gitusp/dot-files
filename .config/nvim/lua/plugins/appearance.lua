@@ -5,8 +5,7 @@ return {
       lazy = false,
       priority = 1000,
       config = function()
-        local is_weznote = vim.env.WEZNOTE_INSTANCE ~= nil
-        local theme = is_weznote and 'github_dark' or 'github_light'
+        local theme = 'github_light'
         local spec = require('github-theme.spec').load(theme)
         local Color = require('github-theme.lib.color')
         local is_light = spec.palette.meta.light
