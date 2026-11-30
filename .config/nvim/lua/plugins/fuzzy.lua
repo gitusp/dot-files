@@ -8,24 +8,11 @@ return {
     config = function()
       local fzf = require('fzf-lua')
 
-      local function open_action(vimcmd)
-        vimcmd = vimcmd or "edit"
-        return function(selected, opts)
-          if #selected == 1 and vim.fn.isdirectory(fzf.path.entry_to_file(selected[1]).path) == 1 then
-            vim.cmd(vimcmd .. " " .. vim.fn.fnameescape(fzf.path.entry_to_file(selected[1]).path))
-          else
-            fzf.actions.file_edit_or_qf(selected, opts)
-          end
-        end
-      end
-
-      local function wrap_zoxide_action(vimcmd)
-        return function(selected)
-          if selected[1] then
-            selected[1] = selected[1]:match("[^\t]+$")
-            open_action(vimcmd)(selected)
-            require("oil.actions").cd.callback({ scope = "win" })
-          end
+      local function open_action(selected, opts)
+        if #selected == 1 and vim.fn.isdirectory(fzf.path.entry_to_file(selected[1]).path) == 1 then
+          vim.cmd("edit " .. vim.fn.fnameescape(fzf.path.entry_to_file(selected[1]).path))
+        else
+          fzf.actions.file_edit_or_qf(selected, opts)
         end
       end
 
@@ -33,7 +20,7 @@ return {
       fzf.setup({
         files = {
           fd_opts = fzf.defaults.files.fd_opts .. [[ --type d]],
-          actions = { ["default"] = open_action() },
+          actions = { ["default"] = open_action },
         },
         grep = {
           rg_opts = "--hidden -g '!.git' --multiline " .. fzf.defaults.grep.rg_opts,
@@ -42,14 +29,6 @@ return {
               opts.toggle_flag = "--word-regexp"
               fzf.actions.toggle_flag(_, opts)
             end,
-          },
-        },
-        zoxide = {
-          actions = {
-            ["enter"] = wrap_zoxide_action(),
-            ["ctrl-s"] = wrap_zoxide_action("split"),
-            ["ctrl-v"] = wrap_zoxide_action("vsplit"),
-            ["ctrl-t"] = wrap_zoxide_action("tabedit"),
           },
         },
       })
@@ -63,7 +42,6 @@ return {
       vim.api.nvim_create_user_command('FzfLspDeclarations', fzf.lsp_declarations, { desc = 'FZF LSP declarations' })
       vim.api.nvim_create_user_command('FzfLspTypedefs', fzf.lsp_typedefs, { desc = 'FZF LSP type definitions' })
       vim.api.nvim_create_user_command('FzfLspImplementations', fzf.lsp_implementations, { desc = 'FZF LSP implementations' })
-      vim.api.nvim_create_user_command('FzfZoxide', fzf.zoxide, { desc = 'FZF zoxide' })
       vim.api.nvim_create_user_command('FzfBuffers', fzf.buffers, { desc = 'FZF buffers' })
 
       vim.api.nvim_create_user_command('FzfMru', function() fzf.oldfiles({ cwd_only = true }) end, { desc = 'FZF MRU' })

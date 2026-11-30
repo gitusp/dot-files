@@ -82,7 +82,6 @@ vim.keymap.set("n", "<localleader>?", function() require('fzf-lua').keymaps({ qu
 vim.keymap.set('n', '<leader>f', '<cmd>FzfFiles<cr>', { desc = 'FZF files' })
 vim.keymap.set("n", "<leader>/", '<cmd>FzfGrepCurbuf<cr>', { desc = "FZF grep current buffer" })
 vim.keymap.set("n", "<leader>h", '<cmd>FzfMru<cr>', { desc = "FZF MRU history" })
-vim.keymap.set("n", "<leader>z", '<cmd>FzfZoxide<cr>', { desc = "FZF Zoxide" })
 
 -- Tabs
 vim.keymap.set("n", "<C-w>N", "<cmd>tabnew<cr>", { desc = "Open new tab" })
