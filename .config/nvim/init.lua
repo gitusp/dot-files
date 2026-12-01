@@ -2,6 +2,7 @@ require("config.lazy")
 require("config.commands")
 require("config.autocmds")
 require("config.resize_mode")
+require("config.tab_move_mode")
 
 --
 -- Base Configuration

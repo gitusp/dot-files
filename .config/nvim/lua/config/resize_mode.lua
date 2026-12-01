@@ -1,3 +1,5 @@
+local submode = require("config.submode")
+
 -- Move the window border toward `direction`: the right/bottom border when there is a window
 -- beyond it, otherwise the left/top one. Does nothing without a split on that axis.
 local function resize(direction, amount)
@@ -18,24 +20,9 @@ for key, direction in pairs({ Left = "left", Down = "down", Up = "up", Right = "
   resize_keys["<S-" .. key .. ">"] = function() resize(direction, 10) end
 end
 
-local function resize_mode(first)
-  first()
-  vim.api.nvim_echo({ { "-- RESIZE --", "ModeMsg" } }, false, {})
-  vim.cmd("redraw")
-  while true do
-    local ok, key = pcall(vim.fn.getcharstr)
-    if not ok then break end
-    local action = resize_keys[vim.fn.keytrans(key)]
-    if not action then
-      vim.api.nvim_feedkeys(key, "m", true)
-      break
-    end
-    action()
-    vim.cmd("redraw")
-  end
-  vim.api.nvim_echo({ { "", "" } }, false, {})
-end
-
 for lhs, fn in pairs(resize_keys) do
-  vim.keymap.set("n", "<C-w>" .. lhs, function() resize_mode(fn) end, { desc = "Resize mode" })
+  vim.keymap.set("n", "<C-w>" .. lhs, function()
+    fn()
+    submode("RESIZE", resize_keys)
+  end, { desc = "Resize mode" })
 end
