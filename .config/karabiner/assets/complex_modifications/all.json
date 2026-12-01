@@ -41,7 +41,7 @@
             {
               "type": "frontmost_application_unless",
               "bundle_identifiers": [
-                "^local\\.neovim-gui$"
+                "^io\\.github\\.gitusp\\.neovim-gui$"
               ]
             }
           ]
@@ -69,7 +69,7 @@
             {
               "type": "frontmost_application_unless",
               "bundle_identifiers": [
-                "^local\\.neovim-gui$"
+                "^io\\.github\\.gitusp\\.neovim-gui$"
               ]
             }
           ]
@@ -97,7 +97,7 @@
             {
               "type": "frontmost_application_unless",
               "bundle_identifiers": [
-                "^local\\.neovim-gui$"
+                "^io\\.github\\.gitusp\\.neovim-gui$"
               ]
             }
           ]
