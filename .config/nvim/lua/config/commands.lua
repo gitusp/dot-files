@@ -28,7 +28,8 @@ vim.api.nvim_create_user_command('Z', function(opts)
     dir = vim.trim(res.stdout)
   end
 
-  vim.cmd({ cmd = 'lcd', args = { dir }, magic = { file = false } })
+  -- 手入力の :lcd は新しい cwd を自前で echo するので黙らせ、下の ~ 表記だけを出す
+  vim.cmd({ cmd = 'lcd', args = { dir }, magic = { file = false }, mods = { silent = true } })
   local cwd = vim.fn.getcwd()
   vim.system({ 'zoxide', 'add', '--', cwd })
   vim.api.nvim_echo({ { vim.fn.fnamemodify(cwd, ':~') } }, false, {})
