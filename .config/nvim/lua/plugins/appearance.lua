@@ -56,10 +56,40 @@ return {
           end
         end
 
+        local agent_icons = {
+          claude = '\u{F06C4}', -- nf-md-asterisk
+          codex = '\u{F02D9}',  -- nf-md-hexagon_outline
+        }
+
+        -- A tab is labelled after its active window, so prefix the label with that window's cwd
+        -- (:lcd, else :tcd, else global).
+        local function tab_label(name, tab)
+          local dir = vim.fn.getcwd(vim.fn.tabpagewinnr(tab.tabnr), tab.tabnr)
+          if tab.buftype == 'terminal' and agent_icons[name] then
+            name = agent_icons[name] .. ' ' .. name
+          end
+          return vim.fn.fnamemodify(dir, ':~:t'):gsub('%%', '%%%%') .. ': ' .. name
+        end
+
         require('lualine').setup({
+          options = {
+            -- Keep Neovim's default: show the tabline only when there are 2+ tabs.
+            always_show_tabline = false,
+          },
           sections = {
             lualine_b = { 'branch', gh_run_status, 'diff', 'diagnostics' },
-          }
+          },
+          tabline = {
+            lualine_a = {
+              {
+                'tabs',
+                mode = 2,
+                fmt = tab_label,
+                -- Tabs are alone on the tabline, so let them use the full width (default: 1/3).
+                max_length = function() return vim.o.columns end,
+              },
+            },
+          },
         })
       end,
   },
