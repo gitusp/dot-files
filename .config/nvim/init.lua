@@ -15,6 +15,7 @@ vim.o.wildignorecase = true
 
 vim.o.splitbelow = true
 vim.o.splitright = true
+vim.o.splitkeep = "screen"
 
 vim.o.tabstop = 2
 vim.o.shiftwidth = 2
@@ -88,9 +89,15 @@ vim.keymap.set('n', '<leader>f', '<cmd>FzfFiles<cr>', { desc = 'FZF files' })
 vim.keymap.set("n", "<leader>/", '<cmd>FzfGrepCurbuf<cr>', { desc = "FZF grep current buffer" })
 vim.keymap.set("n", "<leader>h", '<cmd>FzfMru<cr>', { desc = "FZF MRU history" })
 
+-- Windows
+local function vnew() vim.cmd((vim.v.count > 0 and vim.v.count or "") .. "vnew") end
+vim.keymap.set("n", "<C-w>n", vnew, { desc = "Open new window to the right" })
+vim.keymap.set("n", "<C-w><C-n>", vnew, { desc = "Open new window to the right" })
+
 -- Terminals keep Cmd for themselves, so these only fire from a GUI client.
 local gui_modes = { "n", "i", "t" }
-vim.keymap.set(gui_modes, "<D-n>", "<cmd>new<cr>", { desc = "Open new window" })
+vim.keymap.set(gui_modes, "<D-n>", "<cmd>vnew<cr>", { desc = "Open new window to the right" })
+vim.keymap.set(gui_modes, "<D-N>", "<cmd>new<cr>", { desc = "Open new window below" })
 vim.keymap.set(gui_modes, "<D-t>", "<cmd>tabnew<cr>", { desc = "Open new tab" })
 vim.keymap.set(gui_modes, "<D-}>", "<cmd>tabnext<cr>", { desc = "Next tab" })
 vim.keymap.set(gui_modes, "<D-{>", "<cmd>tabprevious<cr>", { desc = "Previous tab" })
