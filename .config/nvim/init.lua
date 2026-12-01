@@ -3,6 +3,8 @@ require("config.commands")
 require("config.autocmds")
 require("config.resize_mode")
 require("config.tab_move_mode")
+require("config.agent")
+require("config.yank_ref")
 
 --
 -- Base Configuration
