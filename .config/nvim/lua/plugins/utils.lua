@@ -1,4 +1,11 @@
 return {
+  {
+    'haya14busa/vim-edgemotion',
+    keys = {
+      { "<C-j>", "<Plug>(edgemotion-j)", mode = { "n", "x", "o" }, desc = "Move to edge below" },
+      { "<C-k>", "<Plug>(edgemotion-k)", mode = { "n", "x", "o" }, desc = "Move to edge above" },
+    },
+  },
   { 'tpope/vim-dadbod' },
   { 'tpope/vim-dotenv',
       config = function()
