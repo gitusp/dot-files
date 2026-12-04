@@ -58,37 +58,12 @@ vim.diagnostic.config({
 --
 -- Keymaps
 --
--- Single key mappings
-vim.keymap.set("n", "Q", "@q")
 vim.keymap.set({"n", "x"}, "Y", '"+y')
 vim.keymap.set("n", "-", "<CMD>Oil<CR>", { desc = "Open parent directory" })
-
--- Single key mappings with leader
-local function toggle_git_status()
-  for _, win in ipairs(vim.api.nvim_tabpage_list_wins(0)) do
-    local buf = vim.api.nvim_win_get_buf(win)
-    if vim.bo[buf].filetype == "fugitive" then
-      vim.api.nvim_win_close(win, false)
-      return
-    end
-  end
-
-  vim.cmd("vert G")
-end
-
-vim.keymap.set("n", "<leader>s", function() require('fzf-lua').lsp_document_symbols() end, { desc = "FZF document symbols" })
-vim.keymap.set("n", "<leader>q", function() require("quicker").toggle() end, { desc = "Toggle quickfix" })
-vim.keymap.set("n", "<leader>l", function() require("quicker").toggle({ loclist = true }) end, { desc = "Toggle loclist" })
-vim.keymap.set("n", "<leader>g", toggle_git_status, { desc = "Toggle git status" })
-vim.keymap.set("n", "<leader>r", "<cmd>OverseerRun<cr>", { desc = "Run task" })
-vim.keymap.set("n", "<leader>:", function() require('fzf-lua').commands() end, { desc = 'FZF commands' })
-vim.keymap.set("n", "<leader>?", function() require('fzf-lua').keymaps({ query = "<Space>" }) end, { desc = "FZF leader key mappings" })
-vim.keymap.set("n", "<localleader>?", function() require('fzf-lua').keymaps({ query = "\\" }) end, { desc = "FZF localleader key mappings" })
+vim.keymap.set("n", "<leader>", function() require('fzf-lua').commands() end, { desc = 'FZF commands' })
 
 -- Fzf shortcuts
-vim.keymap.set('n', '<leader>f', '<cmd>FzfFiles<cr>', { desc = 'FZF files' })
-vim.keymap.set("n", "<leader>/", '<cmd>FzfGrepCurbuf<cr>', { desc = "FZF grep current buffer" })
-vim.keymap.set("n", "<leader>h", '<cmd>FzfMru<cr>', { desc = "FZF MRU history" })
+vim.keymap.set('n', '<C-p>', '<cmd>FzfFiles<cr>', { desc = 'FZF files' })
 
 -- Windows
 local function vnew() vim.cmd((vim.v.count > 0 and vim.v.count or "") .. "vnew") end

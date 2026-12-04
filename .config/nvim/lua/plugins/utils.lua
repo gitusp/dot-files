@@ -6,12 +6,6 @@ return {
       { "<C-k>", "<Plug>(edgemotion-k)", mode = { "n", "x", "o" }, desc = "Move to edge above" },
     },
   },
-  { 'tpope/vim-dadbod' },
-  { 'tpope/vim-dotenv',
-      config = function()
-        vim.cmd("try | Dotenv .env.local | catch | endtry")
-      end
-  },
   {
     'stevearc/oil.nvim',
     dependencies = { "nvim-tree/nvim-web-devicons" },
@@ -26,12 +20,9 @@ return {
         ["cd"] = { "actions.cd", opts = { scope = "win" }, mode = "n" },
         ["."] = { "actions.open_cmdline", opts = { shorten_path = true } },
         ["gy"] = { "actions.yank_entry", opts = { modify = ":~:." } },
-        ["g~"] = {
-          callback = function() require("oil").open("~") end,
-          desc = "Open home directory",
-        },
-        ["gw"] = "actions.open_cwd",
         ["_"] = false,
+        ["<C-p>"] = false,
+        ["K"] = "actions.preview",
       },
     },
   },
@@ -69,10 +60,5 @@ return {
         },
       },
     },
-  },
-  {
-    'stevearc/overseer.nvim',
-    event = "VeryLazy",
-    opts = {},
   },
 }
