@@ -62,7 +62,6 @@ vim.diagnostic.config({
 vim.keymap.set("n", "Q", "@q")
 vim.keymap.set({"n", "x"}, "Y", '"+y')
 vim.keymap.set("n", "-", "<CMD>Oil<CR>", { desc = "Open parent directory" })
-vim.keymap.set({"n", "x"}, "_", "@:", { desc = "Repeat last command" })
 
 -- Single key mappings with leader
 local function toggle_git_status()
@@ -118,5 +117,4 @@ end, { desc = "Paste from clipboard" })
 
 -- Terminal
 vim.keymap.set('t', '<C-\\>', '<C-\\><C-n>')
-vim.keymap.set('n', '<C-.>', '<cmd>term<cr>i', { desc = 'Open terminal in current window' })
 

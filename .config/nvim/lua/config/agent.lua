@@ -1,8 +1,6 @@
--- <C-'>: 今のウィンドウで新しい Claude を開く (同じタブでもいくつでも開ける)
---        count 付き (例: 1<C-'>) なら Codex を開く
+-- :Claude / :Codex: 今のウィンドウで新しい agent を開く (同じタブでもいくつでも開ける)
 
-local function open_agent()
-  local cmd = vim.v.count > 0 and "codex" or "claude"
+local function open_agent(cmd)
   local buf = vim.api.nvim_create_buf(true, false)
   vim.api.nvim_win_set_buf(0, buf)
   vim.fn.jobstart(cmd, {
@@ -19,4 +17,7 @@ local function open_agent()
   vim.cmd.startinsert()
 end
 
-vim.keymap.set("n", "<C-'>", open_agent, { desc = "Open Claude (Codex with count) in current window" })
+vim.api.nvim_create_user_command("Claude", function() open_agent("claude") end,
+  { desc = "Open Claude in current window" })
+vim.api.nvim_create_user_command("Codex", function() open_agent("codex") end,
+  { desc = "Open Codex in current window" })

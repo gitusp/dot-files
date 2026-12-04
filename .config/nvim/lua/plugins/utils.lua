@@ -36,6 +36,17 @@ return {
     },
   },
   {
+    'stevearc/aerial.nvim',
+    dependencies = {
+      "nvim-treesitter/nvim-treesitter",
+      "nvim-tree/nvim-web-devicons",
+    },
+    keys = {
+      { "<leader>o", "<cmd>AerialToggle!<CR>", desc = "Toggle outline (aerial)" },
+    },
+    opts = {},
+  },
+  {
     'stevearc/quicker.nvim',
     event = "FileType qf",
     ---@module "quicker"

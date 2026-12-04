@@ -4,15 +4,5 @@ return {
     "davidmh/mdx.nvim",
     dependencies = {"nvim-treesitter/nvim-treesitter"}
   },
-  {
-    'MeanderingProgrammer/render-markdown.nvim',
-    ft = 'markdown',
-    dependencies = { 'nvim-treesitter/nvim-treesitter' },
-    ---@module 'render-markdown'
-    ---@type render.md.UserConfig
-    opts = {
-      render_modes = true,
-      anti_conceal = { enabled = true },
-    },
-  },
+  { "gitusp/markdown-style.nvim", main = "markdown_style", opts = {} },
 }
