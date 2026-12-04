@@ -1,5 +1,14 @@
 vim.env.RIPGREP_CONFIG_PATH = vim.fn.stdpath("config") .. "/ripgreprc"
-require("mini.pick").setup()
+require("mini.pick").setup({
+  mappings = {
+    scroll_left = "",
+    -- Re-feed as <BS> so the built-in delete_char runs and keeps the caret position
+    delete_char_ctrl_h = {
+      char = "<C-h>",
+      func = function() vim.api.nvim_feedkeys(vim.keycode("<BS>"), "n", false) end,
+    },
+  },
+})
 
 function _G.pick_grep_opfunc(type)
   local mode = ({ char = "v", line = "V", block = "\22" })[type]
