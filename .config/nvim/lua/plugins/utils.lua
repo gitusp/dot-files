@@ -32,9 +32,6 @@ return {
       "nvim-treesitter/nvim-treesitter",
       "nvim-tree/nvim-web-devicons",
     },
-    keys = {
-      { "<leader>o", "<cmd>AerialToggle!<CR>", desc = "Toggle outline (aerial)" },
-    },
     opts = {},
   },
   {

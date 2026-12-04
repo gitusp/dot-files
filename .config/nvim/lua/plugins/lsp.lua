@@ -1,8 +1,6 @@
 return {
   { "neovim/nvim-lspconfig",
     event = { "BufReadPre", "BufNewFile" },
-    -- blink.cmp's plugin/ file adds its LSP capabilities to vim.lsp.config('*'), so it must load first
-    dependencies = { "saghen/blink.cmp" },
     config = function()
       -- Global LspAttach autocmd for server-specific behaviors
       vim.api.nvim_create_autocmd('LspAttach', {

@@ -81,6 +81,7 @@ end
 vim.keymap.set(gui_modes, "<D-9>", "<cmd>tablast<cr>", { desc = "Go to last tab" })
 vim.keymap.set(gui_modes, "<D-w>", "<cmd>quit<cr>", { desc = "Quit window" })
 vim.keymap.set({ "n", "i", "v" }, "<D-s>", "<cmd>write<cr>", { desc = "Save current buffer" })
+vim.keymap.set({ "n", "i", "v" }, "<D-r>", "<cmd>edit<cr>", { desc = "Reload current buffer from disk" })
 -- nvim_paste goes through vim.paste, as a terminal's bracketed paste does.
 vim.keymap.set({ "n", "v", "i", "c", "t" }, "<D-v>", function()
   vim.api.nvim_paste(vim.fn.getreg("+"), true, -1)
