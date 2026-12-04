@@ -7,6 +7,25 @@ vim.api.nvim_create_autocmd('TextYankPost', {
   end
 })
 
+-- Autosave plain file buffers only: writing an oil buffer would apply its pending filesystem edits.
+local function autosave(buf)
+  if vim.bo[buf].buftype ~= '' or not vim.bo[buf].modified or vim.api.nvim_buf_get_name(buf) == '' then return end
+  vim.api.nvim_buf_call(buf, function() vim.cmd('silent! update') end)
+end
+
+vim.api.nvim_create_autocmd({ 'InsertLeave', 'TextChanged', 'BufLeave' }, {
+  group = 'base',
+  callback = function(ev) autosave(ev.buf) end
+})
+
+-- Edits that land in buffers other than the current one (:cdo, LSP rename) fire no TextChanged there.
+vim.api.nvim_create_autocmd('FocusLost', {
+  group = 'base',
+  callback = function()
+    for _, buf in ipairs(vim.api.nvim_list_bufs()) do autosave(buf) end
+  end
+})
+
 -- neovim-gui passes the files that Finder and the Dock open. Without nested, :tabedit would not run BufRead and FileType.
 vim.api.nvim_create_autocmd('User', {
   group = 'base',

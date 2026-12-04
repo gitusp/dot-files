@@ -2,40 +2,15 @@ return {
   { "neovim/nvim-lspconfig",
     event = { "BufReadPre", "BufNewFile" },
     config = function()
-      -- Global LspAttach autocmd for server-specific behaviors
       vim.api.nvim_create_autocmd('LspAttach', {
         callback = function(args)
-          local client = vim.lsp.get_client_by_id(args.data.client_id)
-          local bufnr = args.buf
-
-          vim.keymap.set('n', 'gd', vim.lsp.buf.definition, { buffer = bufnr })
-
-          -- ESLint: Auto-fix on save
-          if client.name == 'eslint' then
-            local group = vim.api.nvim_create_augroup('LspEslintFixAll_' .. bufnr, { clear = true })
-            vim.api.nvim_create_autocmd("BufWritePre", {
-              group = group,
-              buffer = bufnr,
-              command = "LspEslintFixAll",
-            })
-          end
-
-          -- Biome: Auto-format on save
-          if client.name == 'biome' then
-            local group = vim.api.nvim_create_augroup('LspBiomeFormat_' .. bufnr, { clear = true })
-            vim.api.nvim_create_autocmd("BufWritePre", {
-              group = group,
-              buffer = bufnr,
-              callback = function()
-                vim.lsp.buf.format({ async = false })
-              end,
-            })
-          end
+          vim.keymap.set('n', 'gd', vim.lsp.buf.definition, { buffer = args.buf })
         end,
       })
 
       -- Configure simple servers
       local simple_servers = {
+        'biome',
         'cssmodules_ls',
         'clangd',
         'jsonls',
@@ -86,8 +61,6 @@ return {
 
       -- Enable servers with custom configurations
       vim.lsp.enable('lua_ls')
-      vim.lsp.enable('eslint')
-      vim.lsp.enable('biome')
     end
   },
 }
