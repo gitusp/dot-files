@@ -36,6 +36,7 @@ return {
         },
       })
       require("mini.indentscope").setup()
+      require("config.pick")
     end,
   },
 }

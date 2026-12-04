@@ -60,10 +60,6 @@ vim.diagnostic.config({
 --
 vim.keymap.set({"n", "x"}, "Y", '"+y')
 vim.keymap.set("n", "-", "<CMD>Oil<CR>", { desc = "Open parent directory" })
-vim.keymap.set("n", "<leader>", function() require('fzf-lua').commands() end, { desc = 'FZF commands' })
-
--- Fzf shortcuts
-vim.keymap.set('n', '<C-p>', '<cmd>FzfFiles<cr>', { desc = 'FZF files' })
 
 -- Windows
 local function vnew() vim.cmd((vim.v.count > 0 and vim.v.count or "") .. "vnew") end
