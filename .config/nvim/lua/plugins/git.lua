@@ -1,5 +1,16 @@
 return {
-  { "tpope/vim-fugitive" },
+  { "tpope/vim-fugitive",
+      config = function()
+        -- Edits from a :terminal agent never mark the status stale, so refresh on entry.
+        vim.api.nvim_create_autocmd("WinEnter", {
+          callback = function()
+            if vim.b.fugitive_type == "index" then
+              vim.fn["fugitive#DidChange"](0)
+            end
+          end,
+        })
+      end
+  },
   { "lewis6991/gitsigns.nvim",
       event = "VeryLazy",
       config = function()
