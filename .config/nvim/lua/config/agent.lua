@@ -14,6 +14,10 @@ local function open_agent(cmd)
       end)
     end,
   })
+  if cmd == "codex" then
+    vim.keymap.set("t", "<C-m>", "<CR>", { buffer = buf })
+    vim.keymap.set("t", "<C-i>", "<Tab>", { buffer = buf })
+  end
   vim.cmd.startinsert()
 end
 
