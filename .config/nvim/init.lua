@@ -1,3 +1,5 @@
+require("config.claude_prompt").redirect()
+
 require("config.lazy")
 require("config.commands")
 require("config.autocmds")
