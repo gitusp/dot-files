@@ -1,0 +1,15 @@
+#!/usr/bin/env -S nvim -l
+-- $VISUAL for claude in :Claude terminals (config/agent.lua). Opens the file in the
+-- parent Neovim and exits once its buffer is closed there.
+-- The name must contain "gedit". Claude Code switches to the alternate screen for
+-- terminal editors, which blanks its UI. It keeps the UI drawn for GUI editors.
+
+local parent = vim.fn.sockconnect("pipe", vim.env.NVIM, { rpc = true })
+local child = vim.rpcrequest(parent, "nvim_get_chan_info", 0).id
+vim.rpcrequest(parent, "nvim_exec_lua", "require('config.claude_prompt').open(...)",
+  { vim.fn.fnamemodify(arg[1], ":p"), child })
+
+-- The parent closes the channel when the buffer is wiped, or by exiting.
+vim.wait(math.huge, function()
+  return vim.api.nvim_get_chan_info(parent).id == nil
+end)

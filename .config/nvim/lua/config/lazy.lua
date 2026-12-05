@@ -42,8 +42,6 @@ require("lazy").setup({
     rtp = {
       disabled_plugins = {
         "gzip",
-        "matchit", -- using vim-matchup
-        "matchparen", -- using vim-matchup
         "netrwPlugin", -- using oil.nvim
         "tarPlugin",
         "tutor",
