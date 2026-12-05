@@ -36,9 +36,16 @@ require('vim._core.ui2').enable({})
 --
 -- Appearance
 --
--- GUI only. Matches WezTerm's 14x32 px cells: PlemolJP Console NF Medium 12pt, cell_width 1.05, line_height 1.1.
-vim.o.guifont = "PlemolJP Console NF Medium:h12:w7"
-vim.o.linespace = 2
+-- At 12pt the GUI matches WezTerm's 14x32 px cells.
+local base_font_size = 12
+local font_size = base_font_size
+local function resize_gui_font(step)
+  font_size = math.max(1, math.min(500, font_size + step))
+  local scale = font_size / base_font_size
+  vim.o.guifont = ("PlemolJP Console NF Medium:h%d:w%g"):format(font_size, math.max(1, 7 * scale))
+  vim.o.linespace = math.floor(2 * scale + 0.5)
+end
+resize_gui_font(0)
 
 vim.diagnostic.config({
   signs = {
@@ -68,7 +75,9 @@ vim.keymap.set("n", "<C-w>n", vnew, { desc = "Open new window to the right" })
 vim.keymap.set("n", "<C-w><C-n>", vnew, { desc = "Open new window to the right" })
 
 -- Terminals keep Cmd for themselves, so these only fire from a GUI client.
-local gui_modes = { "n", "i", "t" }
+local gui_modes = { "n", "v", "i", "c", "t" }
+vim.keymap.set(gui_modes, "<D-->", function() resize_gui_font(-1) end, { desc = "Zoom out" })
+vim.keymap.set(gui_modes, "<D-+>", function() resize_gui_font(1) end, { desc = "Zoom in" })
 vim.keymap.set(gui_modes, "<D-n>", "<cmd>vnew<cr>", { desc = "Open new window to the right" })
 vim.keymap.set(gui_modes, "<D-N>", "<cmd>new<cr>", { desc = "Open new window below" })
 vim.keymap.set(gui_modes, "<D-t>", "<cmd>tabnew<cr>", { desc = "Open new tab" })
@@ -82,7 +91,7 @@ end
 vim.keymap.set(gui_modes, "<D-9>", "<cmd>tablast<cr>", { desc = "Go to last tab" })
 vim.keymap.set(gui_modes, "<D-w>", "<cmd>quit<cr>", { desc = "Quit window" })
 -- nvim_paste goes through vim.paste, as a terminal's bracketed paste does.
-vim.keymap.set({ "n", "v", "i", "c", "t" }, "<D-v>", function()
+vim.keymap.set(gui_modes, "<D-v>", function()
   vim.api.nvim_paste(vim.fn.getreg("+"), true, -1)
 end, { desc = "Paste from clipboard" })
 
