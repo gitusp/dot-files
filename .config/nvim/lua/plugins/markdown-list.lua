@@ -22,6 +22,75 @@ local function parse_line(line)
   return {}
 end
 
+-- テーブル行 (`|` 始まり) をセルに分割して cells, indent を返す。テーブル行でなければ nil
+--   末尾の `|` は 1 つ落とし、`\|` では区切らない
+local function table_cells(line)
+  local indent, rest = line:match("^(%s*)|(.-)%s*$")
+  if not indent then return nil end
+  if rest:sub(-1) == "|" and rest:sub(-2, -2) ~= "\\" then
+    rest = rest:sub(1, -2)
+  end
+  local cells, start = {}, 1
+  if rest == "" then return cells, indent end
+  for i = 1, #rest do
+    if rest:sub(i, i) == "|" and rest:sub(i - 1, i - 1) ~= "\\" then
+      cells[#cells + 1] = rest:sub(start, i - 1)
+      start = i + 1
+    end
+  end
+  cells[#cells + 1] = rest:sub(start)
+  return cells, indent
+end
+
+-- 区切り行 (|---|:--:|) か
+local function is_delimiter(cells)
+  if not cells or #cells == 0 then return false end
+  for _, cell in ipairs(cells) do
+    if not vim.trim(cell):match("^:?%-+:?$") then return false end
+  end
+  return true
+end
+
+-- row がテーブルのどこにあるかを返す。テーブル外なら nil
+--   header: 先頭行 / delimiter: 2 行目の区切り行 / body: 区切り行より下
+--   columns はヘッダの列数、delimited は 2 行目が区切り行か
+local function table_context(row)
+  local cells, indent = table_cells(vim.fn.getline(row))
+  if not cells then return nil end
+  local first = row
+  while table_cells(vim.fn.getline(first - 1)) do
+    first = first - 1
+  end
+  local header = table_cells(vim.fn.getline(first))
+  local delimited = is_delimiter(table_cells(vim.fn.getline(first + 1)))
+  local kind
+  if row == first and not is_delimiter(header) then
+    kind = "header"
+  elseif row > first and delimited then
+    kind = (row == first + 1) and "delimiter" or "body"
+  end
+  if not kind or #header == 0 then return nil end
+  return { kind = kind, indent = indent, columns = #header, delimited = delimited }
+end
+
+-- テーブルに空行を count 行挿入し、最初の追加行の先頭セルにカーソルを置く
+--   ヘッダ: 区切り行の後 (区切り行がなければ区切り行も足す)
+--   区切り行・本文: below なら下、above なら上
+local function open_table_rows(row, ctx, count, direction)
+  local at = (direction == "below") and row or (row - 1)
+  local lines = {}
+  if ctx.kind == "header" and ctx.delimited then
+    at = row + 1
+  elseif ctx.kind == "header" then
+    lines[1] = ctx.indent .. "|" .. ("---|"):rep(ctx.columns)
+  end
+  for _ = 1, count do
+    lines[#lines + 1] = ctx.indent .. "|" .. ("  |"):rep(ctx.columns)
+  end
+  vim.api.nvim_buf_set_lines(0, at, at, false, lines)
+  vim.api.nvim_win_set_cursor(0, { at + #lines - count + 1, #ctx.indent + 2 })
+end
+
 local function build_prefix(info, number_delta)
   if info.type == "checkbox" then
     return info.indent .. "- [ ] "
@@ -38,9 +107,22 @@ end
 --   1. foo    → 1. foo / 2.
 --   内容が空でインデントあり → デデントして prefix 維持
 --   内容が空でインデントなし → リスト終了
+-- テーブル行なら行を分割せず下に空行を追加 (ヘッダなら区切り行も)
+--   最終行の空行 → テーブル終了 / カーソルより前が空白だけ → 通常の <CR>
 function M.cr()
   local row, col = unpack(vim.api.nvim_win_get_cursor(0))
   local line = vim.api.nvim_get_current_line()
+  local tbl = table_context(row)
+  if tbl and line:sub(1, col):match("%S") then
+    if tbl.kind == "body" and line:match("^[%s|]*$") and not table_cells(vim.fn.getline(row + 1)) then
+      vim.api.nvim_set_current_line(tbl.indent)
+      vim.api.nvim_win_set_cursor(0, { row, #tbl.indent })
+    else
+      open_table_rows(row, tbl, 1, "below")
+    end
+    return
+  end
+
   local info = parse_line(line)
   local prefix = build_prefix(info, 1)
 
@@ -140,6 +222,8 @@ end
 -- n o/O: リスト行なら prefix 付きの新しい行を挿入して insert mode に入る
 --   o: 下に追加 (numbered は N+1)
 --   O: 上に追加 (numbered は max(N-1, 1))
+-- テーブル行なら空行を N 行追加して先頭セルで insert mode に入る
+--   ヘッダ・区切り行の O は表が壊れるので通常の O
 local function open_line(direction)
   local count = vim.v.count1
   local line = vim.api.nvim_get_current_line()
@@ -149,6 +233,16 @@ local function open_line(direction)
   local prefix = build_prefix(info, number_delta)
   -- <C-o> 経由で insert mode から呼ばれた場合は "ni*"
   local from_ctrl_o = vim.startswith(vim.fn.mode(1), "ni")
+
+  local tbl = table_context(row)
+  if tbl and (direction == "below" or tbl.kind == "body") then
+    open_table_rows(row, tbl, count, direction)
+    -- カーソルは行の途中なので "A" ではなく、その位置から insert mode に入る
+    if not from_ctrl_o then
+      vim.cmd("startinsert")
+    end
+    return
+  end
 
   if not prefix then
     local key = (direction == "below") and "o" or "O"
