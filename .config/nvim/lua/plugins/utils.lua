@@ -19,7 +19,7 @@ return {
       keymaps = {
         ["cd"] = { "actions.cd", opts = { scope = "win" }, mode = "n" },
         ["."] = { "actions.open_cmdline", opts = { shorten_path = true } },
-        ["gy"] = { "actions.yank_entry", opts = { modify = ":~:." } },
+        ["gy"] = "actions.yank_entry",
         ["_"] = false,
         ["<C-p>"] = false,
         ["K"] = "actions.preview",

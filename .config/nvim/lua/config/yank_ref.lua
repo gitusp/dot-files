@@ -2,7 +2,7 @@
 
 local function current_path()
   if vim.bo.buftype ~= "" then return nil end
-  local path = vim.fn.expand("%:.")
+  local path = vim.fn.expand("%:p")
   return path ~= "" and path or nil
 end
 
