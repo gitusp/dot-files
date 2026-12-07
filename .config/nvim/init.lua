@@ -38,14 +38,14 @@ require('vim._core.ui2').enable({})
 --
 -- At 12pt the GUI matches WezTerm's 14x32 px cells.
 local base_font_size = 12
-local font_size = base_font_size
-local function resize_gui_font(step)
-  font_size = math.max(1, math.min(500, font_size + step))
+local font_size
+local function set_gui_font(size)
+  font_size = math.max(1, math.min(500, size))
   local scale = font_size / base_font_size
   vim.o.guifont = ("PlemolJP Console NF Medium:h%d:w%g"):format(font_size, math.max(1, 7 * scale))
   vim.o.linespace = math.floor(2 * scale + 0.5)
 end
-resize_gui_font(0)
+set_gui_font(base_font_size)
 
 vim.diagnostic.config({
   signs = {
@@ -76,8 +76,12 @@ vim.keymap.set("n", "<C-w><C-n>", vnew, { desc = "Open new window to the right" 
 
 -- Terminals keep Cmd for themselves, so these only fire from a GUI client.
 local gui_modes = { "n", "v", "i", "c", "t" }
-vim.keymap.set(gui_modes, "<D-->", function() resize_gui_font(-1) end, { desc = "Zoom out" })
-vim.keymap.set(gui_modes, "<D-+>", function() resize_gui_font(1) end, { desc = "Zoom in" })
+vim.keymap.set(gui_modes, "<D-->", function() set_gui_font(font_size - 1) end, { desc = "Zoom out" })
+-- Cmd+= is the unshifted key; Cmd++ also arrives when Shift is held.
+for _, lhs in ipairs({ "<D-=>", "<D-+>" }) do
+  vim.keymap.set(gui_modes, lhs, function() set_gui_font(font_size + 1) end, { desc = "Zoom in" })
+end
+vim.keymap.set(gui_modes, "<D-0>", function() set_gui_font(base_font_size) end, { desc = "Reset zoom" })
 vim.keymap.set(gui_modes, "<D-n>", "<cmd>vnew<cr>", { desc = "Open new window to the right" })
 vim.keymap.set(gui_modes, "<D-N>", "<cmd>new<cr>", { desc = "Open new window below" })
 vim.keymap.set(gui_modes, "<D-t>", "<cmd>tabnew<cr>", { desc = "Open new tab" })
