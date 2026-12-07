@@ -26,6 +26,22 @@ vim.api.nvim_create_autocmd('FocusLost', {
   end
 })
 
+-- Nvim ends Terminal mode when its window loses focus. Resume it on return, so that passing through a terminal
+-- window keeps the mode it was left in.
+vim.api.nvim_create_autocmd('WinLeave', {
+  group = 'base',
+  callback = function()
+    if vim.bo.buftype == 'terminal' then vim.w.resume_terminal = vim.api.nvim_get_mode().mode == 't' end
+  end
+})
+
+vim.api.nvim_create_autocmd('WinEnter', {
+  group = 'base',
+  callback = function()
+    if vim.bo.buftype == 'terminal' and vim.w.resume_terminal then vim.cmd.startinsert() end
+  end
+})
+
 -- Like zoxide's shell hook: record every cd (oil's cd, :Z, :lcd). Entering a window or tab that has its own cwd
 -- also fires DirChanged, but that is not a visit.
 vim.api.nvim_create_autocmd('DirChanged', {
