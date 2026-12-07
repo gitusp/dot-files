@@ -26,6 +26,16 @@ vim.api.nvim_create_autocmd('FocusLost', {
   end
 })
 
+-- Like zoxide's shell hook: record every cd (oil's cd, :Z, :lcd). Entering a window or tab that has its own cwd
+-- also fires DirChanged, but that is not a visit.
+vim.api.nvim_create_autocmd('DirChanged', {
+  group = 'base',
+  callback = function()
+    if vim.v.event.changed_window then return end
+    vim.system({ 'zoxide', 'add', '--', vim.v.event.cwd })
+  end
+})
+
 -- neovim-gui passes the files that Finder and the Dock open. Without nested, :tabedit would not run BufRead and FileType.
 vim.api.nvim_create_autocmd('User', {
   group = 'base',
