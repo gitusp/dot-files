@@ -84,10 +84,16 @@ end
 vim.keymap.set(gui_modes, "<D-0>", function() set_gui_font(base_font_size) end, { desc = "Reset zoom" })
 vim.keymap.set(gui_modes, "<D-n>", "<cmd>vnew<cr>", { desc = "Open new window to the right" })
 vim.keymap.set(gui_modes, "<D-N>", "<cmd>new<cr>", { desc = "Open new window below" })
--- Leaving a window ends Insert, Visual and Cmdline mode first, as reaching <C-w> would. Nvim ends Terminal mode itself,
--- and autocmds.lua resumes it when the window is entered again.
-for key, side in pairs({ h = "left", j = "below", k = "above", l = "right" }) do
-  local lhs, rhs, desc = "<D-" .. key .. ">", "<cmd>wincmd " .. key .. "<cr>", "Go to window " .. side
+-- Cmd goes to a window as <C-w>h does, and Cmd+Shift moves the window as <C-w>H does. Each ends Insert, Visual and
+-- Cmdline mode first, as reaching <C-w> would. Terminal mode stays when the window moves. Nvim ends it when the window
+-- is left, and autocmds.lua resumes it when the window is entered again.
+local window_keys = {
+  h = "Go to window left", j = "Go to window below", k = "Go to window above", l = "Go to window right",
+  H = "Move window to far left", J = "Move window to very bottom", K = "Move window to very top",
+  L = "Move window to far right",
+}
+for key, desc in pairs(window_keys) do
+  local lhs, rhs = "<D-" .. key .. ">", "<cmd>wincmd " .. key .. "<cr>"
   vim.keymap.set({ "n", "t" }, lhs, rhs, { desc = desc })
   vim.keymap.set({ "v", "i", "c" }, lhs, "<C-\\><C-n>" .. rhs, { desc = desc })
 end
