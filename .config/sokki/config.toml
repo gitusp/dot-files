@@ -1,0 +1,26 @@
+# macSKK の設定に合わせたもの。キーバインドはセット「macSKK - edited」、かなテーブルは macSKK の kana-rule.conf から。
+kana_rule = "kana-rule.conf"
+
+[keymap.idle]
+# macSKK の direct は C-;、hiragana は C-j。zenkaku には割り当てがない。
+ascii_mode = ["C-;"]
+zenkaku_mode = []
+hiragana_mode = ["C-j"]
+commit = []
+delete_back = ["bs", "C-h"]
+
+[keymap.composing]
+# macSKK の enterNewLine に合わせて、Enter には割り当てない。Enter は確定してからアプリに渡る。
+commit = ["C-j"]
+commit_then_ascii = ["C-;"]
+commit_then_zenkaku = []
+delete_back = ["bs", "C-h"]
+# macSKK の cancel は C-g だけ。Esc は確定してからアプリに渡る。
+cancel = ["C-g"]
+
+[keymap.converting]
+# macSKK の backwardCandidate (x) には割り当てがない。
+prev_candidate = ["S-space", "up", "C-p"]
+commit = ["C-j"]
+cancel = ["C-g"]
+back_to_composing = ["bs", "C-h"]
