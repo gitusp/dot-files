@@ -1,6 +1,8 @@
 # macSKK の設定に合わせたもの。キーバインドはセット「macSKK - edited」、かなテーブルは macSKK の kana-rule.conf から。
 kana_rule = "kana-rule.conf"
 convert_triggers = "？。、！"
+date_formats = ["%Y-%m-%d"]
+time_formats = ["%H:%M"]
 
 [keymap.idle]
 # macSKK の direct は C-;、hiragana は C-j。zenkaku には割り当てがない。
