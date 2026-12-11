@@ -41,7 +41,7 @@
             "complex_modifications": {
                 "rules": [
                     {
-                        "description": "ctrl+h, ctrl+i, ctrl+m to backspace, tab, return, except in neovim-gui",
+                        "description": "ctrl+h, ctrl+m to backspace, return, except in neovim-gui",
                         "manipulators": [
                             {
                                 "type": "basic",
@@ -59,33 +59,6 @@
                                 "to": [
                                     {
                                         "key_code": "delete_or_backspace"
-                                    }
-                                ],
-                                "conditions": [
-                                    {
-                                        "type": "frontmost_application_unless",
-                                        "bundle_identifiers": [
-                                            "^io\\.github\\.gitusp\\.neovim-gui$"
-                                        ]
-                                    }
-                                ]
-                            },
-                            {
-                                "type": "basic",
-                                "from": {
-                                    "key_code": "i",
-                                    "modifiers": {
-                                        "mandatory": [
-                                            "control"
-                                        ],
-                                        "optional": [
-                                            "any"
-                                        ]
-                                    }
-                                },
-                                "to": [
-                                    {
-                                        "key_code": "tab"
                                     }
                                 ],
                                 "conditions": [
