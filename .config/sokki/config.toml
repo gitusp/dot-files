@@ -21,6 +21,9 @@ delete_back = ["bs", "C-h"]
 # macSKK の cancel は C-g だけ。Esc は確定してからアプリに渡る。
 cancel = ["C-g"]
 
+[keymap.abbrev]
+delete_back = ["bs", "C-h"]
+
 [keymap.converting]
 # macSKK の backwardCandidate (x) には割り当てがない。
 prev_candidate = ["S-space", "up", "C-p"]
