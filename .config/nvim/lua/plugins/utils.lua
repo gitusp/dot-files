@@ -32,7 +32,11 @@ return {
       "nvim-treesitter/nvim-treesitter",
       "nvim-tree/nvim-web-devicons",
     },
-    opts = {},
+    opts = {
+      layout = {
+        default_direction = "left",
+      },
+    },
   },
   {
     'stevearc/quicker.nvim',
