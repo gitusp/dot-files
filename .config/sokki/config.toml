@@ -30,3 +30,5 @@ prev_candidate = ["S-space", "up", "C-p"]
 commit = ["C-j"]
 cancel = ["C-g"]
 back_to_composing = ["bs", "C-h"]
+# 削除 (SKK の X) は C-x にする。X は確定してから ▽ を始めるキーのまま。
+purge = ["C-x"]
