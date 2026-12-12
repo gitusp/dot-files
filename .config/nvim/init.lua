@@ -114,6 +114,25 @@ vim.keymap.set(gui_modes, "<D-w>", "<cmd>quit<cr>", { desc = "Quit window" })
 vim.keymap.set(gui_modes, "<D-v>", function()
   vim.api.nvim_paste(vim.fn.getreg("+"), true, -1)
 end, { desc = "Paste from clipboard" })
+-- Cmd+click opens the link under the pointer. neovim-gui answers neovim_gui_url with the url of the cell, the only way
+-- to read an OSC 8 link in :terminal, and Terminal mode stays. Without a url, gx looks for one in Normal mode.
+local function gui_channel()
+  for _, ui in ipairs(vim.api.nvim_list_uis()) do
+    local client = vim.api.nvim_get_chan_info(ui.chan).client
+    if client and client.name == "neovim-gui" then return ui.chan end
+  end
+end
+vim.keymap.set({ "n", "t" }, "<D-LeftMouse>", function()
+  local pos = vim.fn.getmousepos()
+  local chan = gui_channel()
+  local url = chan and vim.rpcrequest(chan, "neovim_gui_url", pos.screenrow - 1, pos.screencol - 1)
+  if url and url ~= vim.NIL then
+    vim.ui.open(url)
+    return
+  end
+  local keys = vim.api.nvim_get_mode().mode == "t" and "<C-\\><C-n><LeftMouse>gx" or "<LeftMouse>gx"
+  vim.api.nvim_feedkeys(vim.keycode(keys), "m", false)
+end, { desc = "Open the link under the pointer" })
 
 -- Terminal
 vim.keymap.set('t', '<C-\\>', '<C-\\><C-n>')
