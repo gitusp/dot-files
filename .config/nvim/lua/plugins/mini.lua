@@ -36,6 +36,19 @@ return {
         },
       })
       require("mini.indentscope").setup()
+      -- No default maps: gh/gH would shadow Select mode, and ]c/[c below cover hunk navigation.
+      require("mini.diff").setup({
+        mappings = { apply = "", reset = "", textobject = "", goto_first = "", goto_prev = "", goto_next = "", goto_last = "" },
+      })
+      for key, direction in pairs({ ["]c"] = "next", ["[c"] = "prev" }) do
+        vim.keymap.set("n", key, function()
+          if vim.wo.diff or not MiniDiff.get_buf_data() then
+            vim.cmd.normal({ vim.v.count1 .. key, bang = true })
+          else
+            MiniDiff.goto_hunk(direction)
+          end
+        end, { desc = "Git " .. direction .. " hunk" })
+      end
       require("config.pick")
     end,
   },

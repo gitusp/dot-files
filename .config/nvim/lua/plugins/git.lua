@@ -9,38 +9,14 @@ return {
             end
           end,
         })
-      end
-  },
-  { "lewis6991/gitsigns.nvim",
-      event = "VeryLazy",
-      config = function()
-        require("gitsigns").setup({
-          on_attach = function(bufnr)
-            local gitsigns = require('gitsigns')
-
-            local function map(mode, l, r, opts)
-              opts = opts or {}
-              opts.buf = bufnr
-              vim.keymap.set(mode, l, r, opts)
-            end
-
-            -- Navigation
-            map('n', ']c', function()
-              if vim.wo.diff then
-                vim.cmd.normal({']c', bang = true})
-              else
-                gitsigns.nav_hunk('next')
-              end
-            end, { desc = "Git next hunk" })
-
-            map('n', '[c', function()
-              if vim.wo.diff then
-                vim.cmd.normal({'[c', bang = true})
-              else
-                gitsigns.nav_hunk('prev')
-              end
-            end, { desc = "Git previous hunk" })
-          end
+        -- Open the summary window on the far right. Every reload sets the filetype again, so move a window only once.
+        vim.api.nvim_create_autocmd("FileType", {
+          pattern = "fugitive",
+          callback = function(ev)
+            if vim.w.fugitive_placed or vim.api.nvim_get_current_buf() ~= ev.buf then return end
+            vim.w.fugitive_placed = true
+            vim.cmd.wincmd("L")
+          end,
         })
       end
   },
