@@ -19,6 +19,7 @@ vim.o.wildmode = "full:lastused"
 vim.o.splitbelow = true
 vim.o.splitright = true
 vim.o.splitkeep = "screen"
+vim.o.tabclose = "left"
 
 vim.o.tabstop = 2
 vim.o.shiftwidth = 2
@@ -100,6 +101,8 @@ end
 vim.keymap.set(gui_modes, "<D-t>", "<cmd>tabnew<cr>", { desc = "Open new tab" })
 vim.keymap.set(gui_modes, "<D-}>", "<cmd>tabnext<cr>", { desc = "Next tab" })
 vim.keymap.set(gui_modes, "<D-{>", "<cmd>tabprevious<cr>", { desc = "Previous tab" })
+vim.keymap.set(gui_modes, "<C-D-}>", "<cmd>silent! +tabmove<cr>", { desc = "Move tab right" })
+vim.keymap.set(gui_modes, "<C-D-{>", "<cmd>silent! -tabmove<cr>", { desc = "Move tab left" })
 for n = 1, 8 do
   vim.keymap.set(gui_modes, "<D-" .. n .. ">", function()
     if n <= #vim.api.nvim_list_tabpages() then vim.cmd.tabnext(n) end
