@@ -52,12 +52,19 @@ vim.api.nvim_create_autocmd('DirChanged', {
   end
 })
 
--- neovim-gui passes the files that Finder and the Dock open. Without nested, :tabedit would not run BufRead and FileType.
+-- neovim-gui passes the files that Finder and the Dock open (NeovimGuiOpen) and the files dropped on the window
+-- (NeovimGuiDrop). A drop in Terminal mode pastes the paths for the job, each quoted as one shell argument. Anything else
+-- opens each file in a new tab. Without nested, :tabedit would not run BufRead and FileType.
 vim.api.nvim_create_autocmd('User', {
   group = 'base',
-  pattern = 'NeovimGuiOpen',
+  pattern = { 'NeovimGuiOpen', 'NeovimGuiDrop' },
   nested = true,
   callback = function(ev)
+    if ev.match == 'NeovimGuiDrop' and vim.api.nvim_get_mode().mode == 't' then
+      local quoted = vim.tbl_map(vim.fn.shellescape, ev.data.paths)
+      vim.api.nvim_paste(table.concat(quoted, ' '), false, -1)
+      return
+    end
     for _, path in ipairs(ev.data.paths) do
       vim.cmd('tabedit ' .. vim.fn.fnameescape(path))
     end

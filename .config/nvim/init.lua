@@ -9,7 +9,7 @@ require("config.yank_ref")
 --
 -- Base Configuration
 --
-vim.o.mouse = ""
+vim.o.mouse = "a"
 
 vim.o.ignorecase = true
 vim.o.smartcase = true
