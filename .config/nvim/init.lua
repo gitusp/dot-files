@@ -83,33 +83,33 @@ for _, lhs in ipairs({ "<D-=>", "<D-+>" }) do
   vim.keymap.set(gui_modes, lhs, function() set_gui_font(font_size + 1) end, { desc = "Zoom in" })
 end
 vim.keymap.set(gui_modes, "<D-0>", function() set_gui_font(base_font_size) end, { desc = "Reset zoom" })
-vim.keymap.set(gui_modes, "<D-n>", "<cmd>vnew<cr>", { desc = "Open new window to the right" })
-vim.keymap.set(gui_modes, "<D-N>", "<cmd>new<cr>", { desc = "Open new window below" })
--- Cmd goes to a window as <C-w>h does, and Cmd+Shift moves the window as <C-w>H does. Each ends Insert, Visual and
--- Cmdline mode first, as reaching <C-w> would. Terminal mode stays when the window moves. Nvim ends it when the window
--- is left, and autocmds.lua resumes it when the window is entered again.
+-- Cmd keys that open, close or go to a window or tab, or move a window, end Insert, Visual and Cmdline mode first, as
+-- reaching <C-w> would. Terminal mode stays when the window moves. Nvim ends it when the window is left, and
+-- autocmds.lua resumes it when the window is entered again.
+local function map_window_key(lhs, rhs, desc)
+  vim.keymap.set({ "n", "t" }, lhs, rhs, { desc = desc })
+  vim.keymap.set({ "v", "i", "c" }, lhs, "<C-\\><C-n>" .. rhs, { desc = desc })
+end
+map_window_key("<D-n>", "<cmd>vnew<cr>", "Open new window to the right")
+map_window_key("<D-N>", "<cmd>new<cr>", "Open new window below")
 local window_keys = {
   h = "Go to window left", j = "Go to window below", k = "Go to window above", l = "Go to window right",
   H = "Move window to far left", J = "Move window to very bottom", K = "Move window to very top",
   L = "Move window to far right",
 }
 for key, desc in pairs(window_keys) do
-  local lhs, rhs = "<D-" .. key .. ">", "<cmd>wincmd " .. key .. "<cr>"
-  vim.keymap.set({ "n", "t" }, lhs, rhs, { desc = desc })
-  vim.keymap.set({ "v", "i", "c" }, lhs, "<C-\\><C-n>" .. rhs, { desc = desc })
+  map_window_key("<D-" .. key .. ">", "<cmd>wincmd " .. key .. "<cr>", desc)
 end
-vim.keymap.set(gui_modes, "<D-t>", "<cmd>tabnew<cr>", { desc = "Open new tab" })
-vim.keymap.set(gui_modes, "<D-}>", "<cmd>tabnext<cr>", { desc = "Next tab" })
-vim.keymap.set(gui_modes, "<D-{>", "<cmd>tabprevious<cr>", { desc = "Previous tab" })
+map_window_key("<D-t>", "<cmd>tabnew<cr>", "Open new tab")
+map_window_key("<D-}>", "<cmd>tabnext<cr>", "Next tab")
+map_window_key("<D-{>", "<cmd>tabprevious<cr>", "Previous tab")
 vim.keymap.set(gui_modes, "<C-D-}>", "<cmd>silent! +tabmove<cr>", { desc = "Move tab right" })
 vim.keymap.set(gui_modes, "<C-D-{>", "<cmd>silent! -tabmove<cr>", { desc = "Move tab left" })
 for n = 1, 8 do
-  vim.keymap.set(gui_modes, "<D-" .. n .. ">", function()
-    if n <= #vim.api.nvim_list_tabpages() then vim.cmd.tabnext(n) end
-  end, { desc = "Go to tab " .. n })
+  map_window_key("<D-" .. n .. ">", "<cmd>silent! " .. n .. "tabnext<cr>", "Go to tab " .. n)
 end
-vim.keymap.set(gui_modes, "<D-9>", "<cmd>tablast<cr>", { desc = "Go to last tab" })
-vim.keymap.set(gui_modes, "<D-w>", "<cmd>quit<cr>", { desc = "Quit window" })
+map_window_key("<D-9>", "<cmd>tablast<cr>", "Go to last tab")
+map_window_key("<D-w>", "<cmd>quit<cr>", "Quit window")
 -- nvim_paste goes through vim.paste, as a terminal's bracketed paste does.
 vim.keymap.set(gui_modes, "<D-v>", function()
   vim.api.nvim_paste(vim.fn.getreg("+"), true, -1)
