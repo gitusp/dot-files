@@ -1,31 +1,20 @@
 return {
   {
-    'projekt0n/github-nvim-theme',
-      name = 'github-theme',
+    'EdenEast/nightfox.nvim',
       lazy = false,
       priority = 1000,
       config = function()
-        local theme = 'github_light'
-        local spec = require('github-theme.spec').load(theme)
-        local Color = require('github-theme.lib.color')
-        local is_light = spec.palette.meta.light
-        local dim_bg = Color(spec.bg1):shade(is_light and -0.05 or 0.06):to_css()
-        local opts = {
-          DiffAdd = { bg = spec.diff.add },
-          DiffChange = { bg = spec.diff.change },
-          DiffDelete = { bg = spec.diff.delete },
-          NormalNC = { bg = dim_bg },
-        }
+        local theme = 'dayfox'
+        local spec = require('nightfox.spec').load(theme)
+        local Color = require('nightfox.lib.color')
 
-        require('github-theme').setup({
+        require('nightfox').setup({
           groups = {
-            github_light = opts,
-            github_dark = opts,
-            github_dark_dimmed = opts,
+            [theme] = { NormalNC = { bg = Color(spec.bg1):shade(-0.05):to_css() } },
           },
         })
 
-        -- github-theme links @markup.link.label to Special, which drops the underline that nvim's
+        -- nightfox links @markup.link.label to Special, which drops the underline that nvim's
         -- default colorscheme gives markdown link text. Add it back, for markdown only.
         vim.api.nvim_create_autocmd('ColorScheme', {
           callback = function()

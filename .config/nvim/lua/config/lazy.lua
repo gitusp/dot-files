@@ -29,7 +29,7 @@ require("lazy").setup({
   },
   -- Configure any other settings here. See the documentation for more details.
   -- colorscheme that will be used when installing plugins.
-  install = { colorscheme = { "github_light" } },
+  install = { colorscheme = { "dayfox" } },
   -- do not check for plugin updates automatically (supply-chain risk);
   -- update manually after reviewing changes
   checker = {
