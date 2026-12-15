@@ -25,6 +25,16 @@ return {
           },
         })
 
+        -- github-theme links @markup.link.label to Special, which drops the underline that nvim's
+        -- default colorscheme gives markdown link text. Add it back, for markdown only.
+        vim.api.nvim_create_autocmd('ColorScheme', {
+          callback = function()
+            local hl = vim.api.nvim_get_hl(0, { name = '@markup.link.label', link = false })
+            hl.underline = true
+            vim.api.nvim_set_hl(0, '@markup.link.label.markdown_inline', hl)
+          end,
+        })
+
         vim.cmd('colorscheme ' .. theme)
       end,
   },
