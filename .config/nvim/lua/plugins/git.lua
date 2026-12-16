@@ -9,12 +9,14 @@ return {
             end
           end,
         })
-        -- Open the summary window on the far right. Every reload sets the filetype again, so move a window only once.
+        -- Open the summary window on the far right. Every reload sets the filetype again, also in a window that shows the
+        -- summary only for a moment, such as a float or split opened from it, so move only on the buffer's first load.
+        -- Closing the summary deletes the buffer and its flag.
         vim.api.nvim_create_autocmd("FileType", {
           pattern = "fugitive",
           callback = function(ev)
-            if vim.w.fugitive_placed or vim.api.nvim_get_current_buf() ~= ev.buf then return end
-            vim.w.fugitive_placed = true
+            if vim.b[ev.buf].fugitive_placed or vim.api.nvim_get_current_buf() ~= ev.buf then return end
+            vim.b[ev.buf].fugitive_placed = true
             vim.cmd.wincmd("L")
           end,
         })
