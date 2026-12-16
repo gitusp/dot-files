@@ -21,6 +21,13 @@ return {
       end
   },
   {
+    "esmuellert/codediff.nvim",
+    cmd = "CodeDiff",
+    -- Build the diff library locally and keep the file watcher on polling, so no prebuilt binary is downloaded.
+    build = "./build.sh",
+    init = function() vim.env.CODEDIFF_WATCHER_NO_AUTO_INSTALL = "1" end,
+  },
+  {
     "isakbm/gitgraph.nvim",
     lazy = true,
     cmd = "GitGraph",
