@@ -17,7 +17,7 @@ function M.open(path, child)
   vim.bo[buf].undofile = false
 
   vim.api.nvim_create_autocmd("BufWipeout", {
-    buffer = buf,
+    buf = buf,
     once = true,
     callback = function()
       local focused = vim.api.nvim_get_current_buf() == buf

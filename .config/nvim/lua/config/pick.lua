@@ -24,9 +24,10 @@ local function grep_operator(motion)
 end
 
 vim.keymap.set("n", "<C-p>", function() MiniPick.builtin.files() end, { desc = "Pick files" })
+vim.keymap.set("n", "<Space>", function() require("mini.extra").pickers.commands() end, { desc = "Pick commands" })
 vim.keymap.set("n", "s", grep_operator(""), { expr = true, desc = "Grep word (operator)" })
 vim.keymap.set("n", "ss", grep_operator("_"), { expr = true, desc = "Grep word (line)" })
-vim.keymap.set("n", "S", function() MiniPick.builtin.grep({ pattern = "" }) end, { desc = "Grep project" })
+vim.api.nvim_create_user_command("Rg", function() MiniPick.builtin.grep({ pattern = "" }) end, { desc = "Grep project" })
 vim.keymap.set("x", "s", function()
   local lines = vim.fn.getregion(vim.fn.getpos("v"), vim.fn.getpos("."), { type = vim.fn.mode() })
   MiniPick.builtin.grep({ pattern = table.concat(lines, "\n"), method = "plain" })

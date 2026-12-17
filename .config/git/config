@@ -19,6 +19,8 @@
   co = checkout
   st = status
   ci = commit
+  ca = commit --amend
+  ce = commit --amend --no-edit
   prc = "!f() { git push && gh pr create --fill ${1:+--base \"$1\"}; }; f"
   prm = !gh pr merge -d -m --admin
   prv = !gh pr view --web

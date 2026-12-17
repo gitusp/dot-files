@@ -1,33 +1,37 @@
+-- The commit hash on GitGraph row `row`. A connector row belongs to the commit row above it.
+local function row_hash(row)
+  if row % 2 == 0 then row = row - 1 end
+  return vim.api.nvim_buf_get_lines(0, row - 1, row, false)[1]:match("%x%x%x%x%x%x%x+")
+end
+
+-- Opens the command line with `text` after the cursor, so the command name is typed in front of it. <C-u> drops the
+-- '<,'> that `:` inserts from Visual mode. The keys go before any typeahead, so a name typed right after `.` lands there.
+local function cmdline_with(text)
+  vim.api.nvim_feedkeys(vim.api.nvim_replace_termcodes(":<C-u> " .. text .. "<Home>", true, false, true), "ni", false)
+end
+
 return {
-  { "tpope/vim-fugitive",
-      config = function()
-        -- Edits from a :terminal agent never mark the status stale, so refresh on entry.
-        vim.api.nvim_create_autocmd("WinEnter", {
-          callback = function()
-            if vim.b.fugitive_type == "index" then
-              vim.fn["fugitive#DidChange"](0)
-            end
-          end,
-        })
-        -- Open the summary window on the far right. Every reload sets the filetype again, also in a window that shows the
-        -- summary only for a moment, such as a float or split opened from it, so move only on the buffer's first load.
-        -- Closing the summary deletes the buffer and its flag.
-        vim.api.nvim_create_autocmd("FileType", {
-          pattern = "fugitive",
-          callback = function(ev)
-            if vim.b[ev.buf].fugitive_placed or vim.api.nvim_get_current_buf() ~= ev.buf then return end
-            vim.b[ev.buf].fugitive_placed = true
-            vim.cmd.wincmd("L")
-          end,
-        })
-      end
-  },
+  { "tpope/vim-fugitive" },
   {
     "esmuellert/codediff.nvim",
     cmd = "CodeDiff",
     -- Build the diff library locally and keep the file watcher on polling, so no prebuilt binary is downloaded.
     build = "./build.sh",
-    init = function() vim.env.CODEDIFF_WATCHER_NO_AUTO_INSTALL = "1" end,
+    init = function()
+      vim.env.CODEDIFF_WATCHER_NO_AUTO_INSTALL = "1"
+      vim.api.nvim_create_user_command("D", "CodeDiff <args>", { nargs = "*", desc = "CodeDiff" })
+      vim.api.nvim_create_user_command("CodeReview", function(o) require("config.review").open(o.fargs) end, {
+        nargs = "+",
+        complete = function(...) return require("config.review").complete(...) end,
+        desc = "Review a change in its own worktree, with :CodeDiff's arguments",
+      })
+    end,
+    -- `-` stages hunks and selections (config.codediff_stage), so the file toggle moves to a key that `-` calls from the explorer.
+    opts = { keymaps = { view = { toggle_stage = "<Plug>(CodeDiffToggleStage)" } } },
+    config = function(_, opts)
+      require("codediff").setup(opts)
+      require("config.codediff_stage")
+    end,
   },
   {
     "isakbm/gitgraph.nvim",
@@ -52,24 +56,22 @@ return {
         pattern = "gitgraph",
         callback = function(ev)
           vim.keymap.set("n", ".", function()
-            local row = vim.api.nvim_win_get_cursor(0)[1]
+            local row, col = unpack(vim.api.nvim_win_get_cursor(0))
             local line = vim.api.nvim_get_current_line()
-            local target
-            if row % 2 == 0 then
-              line = vim.api.nvim_buf_get_lines(0, row - 2, row - 1, false)[1]
-              target = line:match("%x%x%x%x%x%x%x+")
-            else
-              local col = vim.api.nvim_win_get_cursor(0)[2]
-              local paren = line:match(".*(%b())")
-              local ps = paren and line:find(paren, 1, true)
-              local in_parens = ps and col >= ps - 1 and col <= ps - 2 + #paren
-              target = in_parens and vim.fn.expand("<cWORD>"):gsub("[()]", "") or line:match("%x%x%x%x%x%x%x+")
-            end
-            if target and target ~= "" then
-              local keys = vim.api.nvim_replace_termcodes(": " .. target .. "<Home>Git ", true, false, true)
-              vim.api.nvim_feedkeys(keys, "n", false)
-            end
-          end, { buffer = ev.buf, desc = "Git command with ref" })
+            -- Only a commit row lists refs, in its last (...).
+            local paren = row % 2 == 1 and line:match(".*(%b())")
+            local ps = paren and line:find(paren, 1, true)
+            local in_parens = ps and col >= ps - 1 and col <= ps - 2 + #paren
+            local target = in_parens and vim.fn.expand("<cWORD>"):gsub("[()]", "") or row_hash(row)
+            if target and target ~= "" then cmdline_with(target) end
+          end, { buffer = ev.buf, desc = "Command line with ref" })
+          -- The selection's bottom row is the older end. Like git's ranges it is the base, so its own changes are left out.
+          vim.keymap.set("x", ".", function()
+            local top, bottom = vim.fn.line("v"), vim.fn.line(".")
+            if top > bottom then top, bottom = bottom, top end
+            local newest, oldest = row_hash(top), row_hash(bottom)
+            if newest and oldest then cmdline_with(oldest .. "..." .. newest) end
+          end, { buffer = ev.buf, desc = "Command line with commit range" })
         end,
       })
     end,
