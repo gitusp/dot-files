@@ -32,7 +32,7 @@ local function open_agent(cmd)
   local job = vim.fn.jobstart(cmd, {
     term = true,
     -- Ctrl-G で開くプロンプトを、この nvim の split で編集する
-    env = cmd == "claude" and { VISUAL = vim.fn.stdpath("config") .. "/bin/parent-nvim-gedit" } or nil,
+    env = { VISUAL = vim.fn.stdpath("config") .. "/bin/parent-nvim-gedit" },
     -- :terminal で shell を exit したときと同じく、終了したらバッファを消す
     on_exit = function()
       vim.schedule(function()
