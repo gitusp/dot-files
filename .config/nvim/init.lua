@@ -136,4 +136,7 @@ end, { desc = "Open the link under the pointer" })
 
 -- Terminal
 vim.keymap.set('t', '<C-\\>', '<C-\\><C-n>')
+-- Esc itself goes to the job (Claude and Codex use it), so Shift+Esc leaves Terminal mode. Most terminals send Shift+Esc
+-- as Esc, so it fires from a GUI client.
+vim.keymap.set('t', '<S-Esc>', '<C-\\><C-n>', { desc = "Leave Terminal mode" })
 
