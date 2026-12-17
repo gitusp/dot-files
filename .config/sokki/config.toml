@@ -34,3 +34,7 @@ back_to_composing = ["bs", "C-h"]
 shrink_segment = ["S-left", "C-i", "tab"]
 # 削除 (SKK の X) は C-x にする。X は確定してから ▽ を始めるキーのまま。
 purge = ["C-x"]
+
+[keymap.registering]
+# 単語登録の確定は Enter に加えて C-m でもできるようにする。
+commit = ["enter", "C-m"]
