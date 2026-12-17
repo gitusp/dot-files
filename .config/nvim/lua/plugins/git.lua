@@ -11,7 +11,35 @@ local function cmdline_with(text)
 end
 
 return {
-  { "tpope/vim-fugitive" },
+  {
+    "tpope/vim-fugitive",
+    config = function()
+      -- Fugitive opens the file git edits (a commit message, a rebase todo) in a split, then fires FugitiveEditor. Git
+      -- resumes when that buffer is deleted, in whatever window it is, so the split gives its buffer to a float. A split
+      -- that is its tab's only window (:tab Git commit) stays, since closing it would close the tab, float and all.
+      vim.api.nvim_create_autocmd("User", {
+        pattern = "FugitiveEditor",
+        callback = function()
+          local split = vim.api.nvim_get_current_win()
+          local tiled = vim.tbl_filter(function(win) return vim.api.nvim_win_get_config(win).relative == "" end,
+            vim.api.nvim_tabpage_list_wins(0))
+          if #tiled == 1 then return end
+          local width = math.min(100, math.floor(vim.o.columns * 0.8))
+          local height = math.floor(vim.o.lines * 0.6)
+          vim.api.nvim_open_win(0, true, {
+            relative = "editor",
+            width = width,
+            height = height,
+            row = math.floor((vim.o.lines - height) / 2),
+            col = math.floor((vim.o.columns - width) / 2),
+            border = "rounded",
+            title = " " .. vim.fn.expand("%:t") .. " ",
+          })
+          vim.api.nvim_win_close(split, false)
+        end,
+      })
+    end,
+  },
   {
     "esmuellert/codediff.nvim",
     cmd = "CodeDiff",
