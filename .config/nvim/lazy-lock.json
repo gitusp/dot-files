@@ -6,7 +6,7 @@
   "image-preview.nvim": { "branch": "main", "commit": "ba5585d10b82ed4cf039ccfe5f3a202d3691f364" },
   "lazy.nvim": { "branch": "main", "commit": "306a05526ada86a7b30af95c5cc81ffba93fef97" },
   "lualine.nvim": { "branch": "master", "commit": "221ce6b2d999187044529f49da6554a92f740a96" },
-  "markdown-style.nvim": { "branch": "main", "commit": "1d06d3ef7065fb63c1e5f00c633ac0edbbecbc39" },
+  "markdown-style.nvim": { "branch": "main", "commit": "8a581f8bb1c933b3201e0f5751bb2ba889a54f6f" },
   "mdx.nvim": { "branch": "main", "commit": "6c3dc7c4a4b58b5d86404c21a9b4655282ca08c5" },
   "mini.nvim": { "branch": "main", "commit": "39334e0f4dec24ef159945067e222318392a65c5" },
   "nightfox.nvim": { "branch": "main", "commit": "4dacd3f0185a2227bdf3b6c0975a8f0bf87cac9a" },
