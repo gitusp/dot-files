@@ -133,6 +133,10 @@ vim.keymap.set({ "n", "t" }, "<D-LeftMouse>", function()
   local keys = vim.api.nvim_get_mode().mode == "t" and "<C-\\><C-n><LeftMouse>gx" or "<LeftMouse>gx"
   vim.api.nvim_feedkeys(vim.keycode(keys), "m", false)
 end, { desc = "Open the link under the pointer" })
+-- Without these, :terminal passes the rest of the click to its job as a pointer move. Claude Code then shows the link's
+-- url above it, and the popup stays because later moves are not sent.
+vim.keymap.set({ "n", "t" }, "<D-LeftDrag>", "<Nop>")
+vim.keymap.set({ "n", "t" }, "<D-LeftRelease>", "<Nop>")
 
 -- Terminal
 vim.keymap.set('t', '<C-\\>', '<C-\\><C-n>')
