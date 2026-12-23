@@ -10,7 +10,7 @@ vim.api.nvim_create_autocmd({ 'TextYankPost', 'TextPutPost' }, {
 -- Autosave plain file buffers only: writing an oil buffer would apply its pending filesystem edits.
 local function autosave(buf)
   if vim.bo[buf].buftype ~= '' or not vim.bo[buf].modified or vim.api.nvim_buf_get_name(buf) == '' then return end
-  vim.api.nvim_buf_call(buf, function() vim.cmd('silent! update') end)
+  vim.api.nvim_buf_call(buf, function() vim.cmd('silent! lockmarks update') end)
 end
 
 vim.api.nvim_create_autocmd({ 'InsertLeave', 'TextChanged', 'BufLeave' }, {
