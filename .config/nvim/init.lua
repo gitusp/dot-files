@@ -15,6 +15,7 @@ vim.o.ignorecase = true
 vim.o.smartcase = true
 vim.o.wildignorecase = true
 vim.o.wildmode = "full:lastused"
+vim.opt.wildoptions:append("fuzzy")
 
 vim.o.splitbelow = true
 vim.o.splitright = true
