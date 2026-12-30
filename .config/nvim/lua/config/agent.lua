@@ -1,4 +1,4 @@
--- :Claude / :Codex: 今のウィンドウで新しい agent を開く (同じタブでもいくつでも開ける)
+-- :Claude [プロンプト] / :Codex [プロンプト]: 今のウィンドウで新しい agent を開く (同じタブでもいくつでも開ける)
 
 -- どちらの agent も alternate screen に描くので、nvim の scrollback には会話が残らない。
 -- 代わりに normal mode の vim のスクロールキーを agent 自身のスクロールとして送る。
@@ -26,10 +26,10 @@ for _, keys in pairs(scroll_keys) do
   keys.gg, keys.G = TOP, BOTTOM
 end
 
-local function open_agent(cmd)
+local function open_agent(cmd, prompt)
   local buf = vim.api.nvim_create_buf(true, false)
   vim.api.nvim_win_set_buf(0, buf)
-  local job = vim.fn.jobstart(cmd, {
+  local job = vim.fn.jobstart(prompt and { cmd, "--", prompt } or cmd, {
     term = true,
     -- Ctrl-G で開くプロンプトを、この nvim の split で編集する
     env = { VISUAL = vim.fn.stdpath("config") .. "/bin/parent-nvim-gedit" },
@@ -55,7 +55,8 @@ local function open_agent(cmd)
   vim.cmd.startinsert()
 end
 
-vim.api.nvim_create_user_command("Claude", function() open_agent("claude") end,
-  { desc = "Open Claude in current window" })
-vim.api.nvim_create_user_command("Codex", function() open_agent("codex") end,
-  { desc = "Open Codex in current window" })
+for name, cmd in pairs({ Claude = "claude", Codex = "codex" }) do
+  vim.api.nvim_create_user_command(name, function(opts)
+    open_agent(cmd, opts.args ~= "" and opts.args or nil)
+  end, { nargs = "?", desc = "Open " .. name .. " in current window, optionally with a first prompt" })
+end
